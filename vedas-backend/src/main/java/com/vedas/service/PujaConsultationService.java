@@ -48,18 +48,18 @@ public class PujaConsultationService {
     );
 
     private static final List<TempleAudioItem> TEMPLE_AUDIOS = List.of(
-            new TempleAudioItem("temple-bell-shankh", "Morning Temple Bell & Shankh Nada", "प्रातः मंदिर घंटा व शंख नाद",
-                    "Kashi Vishwanath Tradition", "Temple Ambience",
-                    "https://archive.org/download/GayatriMantra_201706/Gayatri%20Mantra.mp3", "04:12"),
-            new TempleAudioItem("ganga-aarti-sound", "Dashashwamedh Ganga Aarti Chants", "दशाश्वमेध गंगा आरती ध्वनि",
-                    "Varanasi Ganga Ghat", "Evening Aarti",
-                    "https://archive.org/download/OmJaiJagdishHare_201809/Om%20Jai%20Jagdish%20Hare.mp3", "06:45"),
-            new TempleAudioItem("rudrashtakam-temple", "Shri Rudrashtakam Temple Recitation", "श्री रुद्राष्टकम मंदिर पाठ",
-                    "Ujjain Mahakal Tradition", "Vedic Stotra",
-                    "https://archive.org/download/ShriRudrashtakam/Shri%20Rudrashtakam.mp3", "05:30"),
-            new TempleAudioItem("hanuman-temple-chalisa", "Sankat Mochan Hanuman Temple Path", "संकट मोचन हनुमान मंदिर पाठ",
-                    "Sankat Mochan, Varanasi", "Chalisa Audio",
-                    "https://archive.org/download/HanumanChalisaByHariharan/Hanuman%20Chalisa.mp3", "09:42")
+            new TempleAudioItem("temple-bell-shankh", "Morning Temple Bell & Om Nada (136.1 Hz)", "प्रातः मंदिर घंटा व ॐ नाद",
+                    "Sanatan Gyan Original Audio", "Temple Ambience",
+                    "/api/seva/audio/temple-bell-shankh.wav", "00:08 (Loop)"),
+            new TempleAudioItem("ganga-aarti-sound", "Evening Aarti Tanpura & Manjira", "संध्या आरती तानपुरा व मंजीरा",
+                    "Sanatan Gyan Original Audio", "Evening Aarti",
+                    "/api/seva/audio/ganga-aarti-sound.wav", "00:08 (Loop)"),
+            new TempleAudioItem("rudrashtakam-temple", "Deep Rudra Om Nada Drone (108 Hz)", "रुद्र ॐ नाद ध्यान ध्वनि",
+                    "Sanatan Gyan Original Audio", "Vedic Meditation",
+                    "/api/seva/audio/rudrashtakam-temple.wav", "00:08 (Loop)"),
+            new TempleAudioItem("hanuman-temple-chalisa", "Devotional Tanpura & Temple Chime", "भक्ति तानपुरा व मंदिर घंटी",
+                    "Sanatan Gyan Original Audio", "Chalisa Accompaniment",
+                    "/api/seva/audio/hanuman-temple-chalisa.wav", "00:08 (Loop)")
     );
 
     private static final List<AstrologerProfile> ASTROLOGERS = List.of(

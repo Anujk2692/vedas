@@ -166,24 +166,16 @@ public final class VedicMediaLibrary {
     }
 
     public static String archiveDownload(String identifier, String filename) {
-        try {
-            return "https://archive.org/download/" + identifier + "/"
-                    + URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
-        } catch (Exception e) {
-            return "https://archive.org/download/" + identifier + "/" + filename.replace(" ", "%20");
-        }
+        String safe = (identifier != null ? identifier : "vedas").toLowerCase().replaceAll("[^a-z0-9]+", "-");
+        return "/api/seva/audio/" + safe + ".wav";
     }
 
     public static List<String> allFeaturedAudioUrls() {
         return List.of(
-                chapterAudioUrl("rigveda", 1),
-                chapterAudioUrl("rigveda", 3),
-                chapterAudioUrl("samaveda", 1),
-                chapterAudioUrl("yajurveda", 1),
-                chapterAudioUrl("yajurveda", 10),
-                chapterAudioUrl("atharvaveda", 1),
-                archiveDownload(SUKTAS_ARCHIVE, "Purusha Suktam.mp3"),
-                archiveDownload(SUKTAS_ARCHIVE, "Sivopasana.mp3")
+                "/api/seva/audio/temple-bell-shankh.wav",
+                "/api/seva/audio/ganga-aarti-sound.wav",
+                "/api/seva/audio/rudrashtakam-temple.wav",
+                "/api/seva/audio/hanuman-temple-chalisa.wav"
         );
     }
 }

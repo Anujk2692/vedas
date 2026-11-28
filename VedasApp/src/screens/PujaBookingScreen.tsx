@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {api} from '../api/client';
+import {buildApiBaseUrl, getApiHost} from '../api/config';
 import type {PujaBooking, PujaCatalogItem, TempleAudioItem} from '../api/types';
 import {useAudioPlayer} from '../context/AudioPlayerContext';
 import {useRequireSubscription, useSubscription} from '../context/SubscriptionContext';
@@ -54,15 +55,18 @@ export function PujaBookingScreen() {
           <Text style={[styles.meta, {color: themeColors.textSecondary}]}>{a.templeName} · {a.durationLabel}</Text>
           <Pressable
             style={styles.outlineBtn}
-            onPress={() =>
+            onPress={async () => {
+              const host = await getApiHost();
+              const origin = buildApiBaseUrl(host).replace(/\/api$/, '');
+              const fullUrl = a.streamUrl.startsWith('http') ? a.streamUrl : `${origin}${a.streamUrl}`;
               playTrack({
                 id: a.id,
                 title: a.titleEn,
                 artist: a.templeName,
-                url: a.streamUrl,
-                duration: 240,
-              })
-            }>
+                url: fullUrl,
+                duration: 8,
+              });
+            }}>
             <Text style={styles.outlineText}>▶ Play Temple Audio</Text>
           </Pressable>
         </View>
