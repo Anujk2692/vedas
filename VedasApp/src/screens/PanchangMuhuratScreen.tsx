@@ -1,7 +1,8 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import {ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {api} from '../api/client';
 import type {DetailedPanchangResponse} from '../api/types';
+import {DatePickerField} from '../components/ui/DateTimePickerModal';
 import {useUserPreferences} from '../context/UserPreferencesContext';
 import {borderRadius, colors, shadows, spacing} from '../theme/colors';
 
@@ -28,8 +29,8 @@ export function PanchangMuhuratScreen() {
   return (
     <ScrollView style={[styles.root, {backgroundColor: themeColors.background}]} contentContainerStyle={styles.content}>
       <View style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.borderLight}]}>
-        <Text style={styles.title}>Date (YYYY-MM-DD)</Text>
-        <TextInput style={styles.input} value={date} onChangeText={setDate} />
+        <Text style={[styles.title, {color: themeColors.text}]}>Select Date</Text>
+        <DatePickerField value={date} onChange={setDate} />
         <Pressable style={styles.primaryBtn} onPress={() => load(date)} disabled={loading}>
           <Text style={styles.primaryBtnText}>{loading ? 'Loading…' : 'Check Panchang & Muhurat'}</Text>
         </Pressable>

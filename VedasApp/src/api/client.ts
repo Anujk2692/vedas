@@ -249,4 +249,9 @@ export const api = {
       '/auth/verify-otp',
       {accountKey, otp},
     ),
+  searchPlaces: (q: string) =>
+    request<import('./types').PlaceSuggestion[]>(
+      `/jyotish/places?q=${encodeURIComponent(q)}`,
+      'en',
+    ),
 };

@@ -2,6 +2,8 @@ import React, {useState} from 'react';
 import {ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {api} from '../api/client';
 import type {KundliRequest, KundliResponse, MilanResponse} from '../api/types';
+import {DatePickerField, TimePickerField} from '../components/ui/DateTimePickerModal';
+import {PlacePickerField} from '../components/ui/PlacePickerField';
 import {useRequireSubscription} from '../context/SubscriptionContext';
 import {useUserPreferences} from '../context/UserPreferencesContext';
 import {borderRadius, colors, shadows, spacing} from '../theme/colors';
@@ -15,6 +17,8 @@ export function KundliScreen() {
   const [name, setName] = useState('Anuj');
   const [birthDate, setBirthDate] = useState('1992-06-26');
   const [birthTime, setBirthTime] = useState('09:15');
+  const [birthPlace, setBirthPlace] = useState('New Delhi, Delhi, India');
+  const [coords, setCoords] = useState({latitude: 28.6139, longitude: 77.209, timezoneOffset: 5.5});
   const [kundli, setKundli] = useState<KundliResponse | null>(null);
 
   const [boyDate, setBoyDate] = useState('1992-06-26');
@@ -26,7 +30,14 @@ export function KundliScreen() {
   const runKundli = async () => {
     setLoading(true);
     try {
-      const req: KundliRequest = {name, birthDate, birthTime, latitude: 28.6139, longitude: 77.209, timezoneOffset: 5.5};
+      const req: KundliRequest = {
+        name,
+        birthDate,
+        birthTime,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        timezoneOffset: coords.timezoneOffset,
+      };
       setKundli(await api.computeKundli(req));
     } finally {
       setLoading(false);
@@ -63,10 +74,16 @@ export function KundliScreen() {
           <View style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.borderLight}]}>
             <Text style={[styles.label, {color: themeColors.primaryDark}]}>Name</Text>
             <TextInput style={styles.input} value={name} onChangeText={setName} />
-            <Text style={[styles.label, {color: themeColors.primaryDark}]}>Birth Date (YYYY-MM-DD)</Text>
-            <TextInput style={styles.input} value={birthDate} onChangeText={setBirthDate} />
-            <Text style={[styles.label, {color: themeColors.primaryDark}]}>Birth Time (HH:mm)</Text>
-            <TextInput style={styles.input} value={birthTime} onChangeText={setBirthTime} />
+            <Text style={[styles.label, {color: themeColors.primaryDark}]}>Birth Date</Text>
+            <DatePickerField value={birthDate} onChange={setBirthDate} />
+            <Text style={[styles.label, {color: themeColors.primaryDark}]}>Birth Time</Text>
+            <TimePickerField value={birthTime} onChange={setBirthTime} />
+            <Text style={[styles.label, {color: themeColors.primaryDark}]}>Birth Place / City</Text>
+            <PlacePickerField
+              value={birthPlace}
+              onChangeText={setBirthPlace}
+              onSelectPlace={p => setCoords({latitude: p.latitude, longitude: p.longitude, timezoneOffset: p.timezoneOffset})}
+            />
             <Pressable style={styles.primaryBtn} onPress={runKundli} disabled={loading}>
               <Text style={styles.primaryBtnText}>{loading ? 'Calculating…' : 'Generate Astronomical Kundli'}</Text>
             </Pressable>
@@ -114,12 +131,12 @@ export function KundliScreen() {
       ) : (
         <>
           <View style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.borderLight}]}>
-            <Text style={styles.sectionTitle}>Boy Birth Details</Text>
-            <TextInput style={styles.input} value={boyDate} onChangeText={setBoyDate} placeholder="YYYY-MM-DD" />
-            <TextInput style={styles.input} value={boyTime} onChangeText={setBoyTime} placeholder="HH:mm" />
-            <Text style={styles.sectionTitle}>Girl Birth Details</Text>
-            <TextInput style={styles.input} value={girlDate} onChangeText={setGirlDate} placeholder="YYYY-MM-DD" />
-            <TextInput style={styles.input} value={girlTime} onChangeText={setGirlTime} placeholder="HH:mm" />
+            <Text style={[styles.sectionTitle, {color: themeColors.text}]}>Boy Birth Details</Text>
+            <DatePickerField value={boyDate} onChange={setBoyDate} />
+            <TimePickerField value={boyTime} onChange={setBoyTime} />
+            <Text style={[styles.sectionTitle, {color: themeColors.text}]}>Girl Birth Details</Text>
+            <DatePickerField value={girlDate} onChange={setGirlDate} />
+            <TimePickerField value={girlTime} onChange={setGirlTime} />
             <Pressable style={styles.primaryBtn} onPress={runMilan} disabled={loading}>
               <Text style={styles.primaryBtnText}>{loading ? 'Matching…' : 'Check 36-Guna Ashtakoot Milan'}</Text>
             </Pressable>

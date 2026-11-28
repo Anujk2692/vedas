@@ -20,6 +20,7 @@ import {
   Language,
   MilanResponse,
   Panchang,
+  PlaceSuggestion,
   PujaBooking,
   PujaCatalogItem,
   RazorpayOrderResponse,
@@ -279,6 +280,10 @@ export class ApiService {
       accountKey,
       otp,
     });
+  }
+
+  searchPlaces(q: string): Observable<PlaceSuggestion[]> {
+    return this.http.get<PlaceSuggestion[]>(`${this.base}/jyotish/places`, { params: { q } });
   }
 
   health(): Observable<string> {

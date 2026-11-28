@@ -595,3 +595,11 @@ export interface ConsultationMessage {
   message: string;
   createdAt: string;
 }
+
+export interface PlaceSuggestion {
+  name: string;
+  displayName: string;
+  latitude: number;
+  longitude: number;
+  timezoneOffset: number;
+}

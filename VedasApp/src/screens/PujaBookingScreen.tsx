@@ -3,6 +3,7 @@ import {Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-na
 import {api} from '../api/client';
 import {buildApiBaseUrl, getApiHost} from '../api/config';
 import type {PujaBooking, PujaCatalogItem, TempleAudioItem} from '../api/types';
+import {DatePickerField} from '../components/ui/DateTimePickerModal';
 import {useAudioPlayer} from '../context/AudioPlayerContext';
 import {useRequireSubscription, useSubscription} from '../context/SubscriptionContext';
 import {useUserPreferences} from '../context/UserPreferencesContext';
@@ -76,7 +77,7 @@ export function PujaBookingScreen() {
       <View style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.borderLight}]}>
         <TextInput style={styles.input} value={devoteeName} onChangeText={setDevoteeName} placeholder="Devotee Full Name" />
         <TextInput style={styles.input} value={gotra} onChangeText={setGotra} placeholder="Gotra (e.g. Kashyap)" />
-        <TextInput style={styles.input} value={bookingDate} onChangeText={setBookingDate} placeholder="YYYY-MM-DD" />
+        <DatePickerField value={bookingDate} onChange={setBookingDate} placeholder="Select Puja Date" />
       </View>
 
       {statusMsg ? <Text style={styles.ok}>{statusMsg}</Text> : null}

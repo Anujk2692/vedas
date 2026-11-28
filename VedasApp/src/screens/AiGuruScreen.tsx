@@ -19,6 +19,8 @@ import type {AskResponse} from '../api/types';
 import {ErrorBanner} from '../components/ErrorBanner';
 import {SanskritText} from '../components/SanskritText';
 import {InfoBanner} from '../components/ui/InfoBanner';
+import {DatePickerField, TimePickerField} from '../components/ui/DateTimePickerModal';
+import {PlacePickerField} from '../components/ui/PlacePickerField';
 import {useVoiceInput} from '../hooks/useVoiceInput';
 import {useLanguage} from '../context/LanguageContext';
 import {useRequireSubscription} from '../context/SubscriptionContext';
@@ -273,26 +275,23 @@ export function AiGuruScreen() {
               placeholder="Full Name / पूरा नाम"
               placeholderTextColor={colors.textMuted}
             />
-            <TextInput
-              style={styles.astroInput}
+            <DatePickerField
               value={birthDate}
-              onChangeText={setBirthDate}
-              placeholder="Birth Date (DD/MM/YYYY or YYYY-MM-DD)"
-              placeholderTextColor={colors.textMuted}
-            />
-            <TextInput
+              onChange={setBirthDate}
+              placeholder="Birth Date (Select from Calendar)"
               style={styles.astroInput}
+            />
+            <TimePickerField
               value={birthTime}
-              onChangeText={setBirthTime}
-              placeholder="Birth Time (HH:MM, e.g. 06:30)"
-              placeholderTextColor={colors.textMuted}
-            />
-            <TextInput
+              onChange={setBirthTime}
+              placeholder="Birth Time (Select Clock)"
               style={styles.astroInput}
+            />
+            <PlacePickerField
               value={birthPlace}
               onChangeText={setBirthPlace}
-              placeholder="Birth Place / City"
-              placeholderTextColor={colors.textMuted}
+              placeholder="Birth Place / City (type to search)"
+              style={styles.astroInput}
             />
             <View style={styles.suggestions}>
               {['Male', 'Female'].map(g => (

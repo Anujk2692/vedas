@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { LanguageService } from '../../core/services/language.service';
 import { SpeechService } from '../../core/services/speech.service';
-import { AskResponse } from '../../core/models';
+import { AskResponse, PlaceSuggestion } from '../../core/models';
 
 @Component({
   selector: 'app-ai-guru',
@@ -28,9 +28,14 @@ import { AskResponse } from '../../core/models';
       @if (showAstro) {
         <div class="card astro-panel">
           <input [(ngModel)]="personName" placeholder="Full Name / पूरा नाम" />
-          <input [(ngModel)]="birthDate" placeholder="Birth Date (DD/MM/YYYY)" />
-          <input [(ngModel)]="birthTime" placeholder="Birth Time (HH:MM, e.g. 06:30)" />
-          <input [(ngModel)]="birthPlace" placeholder="Birth Place / City" />
+          <input type="date" [(ngModel)]="birthDate" title="Birth Date" />
+          <input type="time" [(ngModel)]="birthTime" title="Birth Time" />
+          <input [(ngModel)]="birthPlace" list="guru-places" (input)="onPlaceInput($any($event.target).value)" placeholder="Birth Place / City (type to search)" />
+          <datalist id="guru-places">
+            @for (pl of placeSuggestions; track pl.displayName) {
+              <option [value]="pl.displayName"></option>
+            }
+          </datalist>
           <select [(ngModel)]="gender">
             <option value="">Gender (Optional)</option>
             <option value="Male">Male / पुरुष</option>
@@ -173,6 +178,7 @@ export class AiGuruComponent implements OnDestroy {
   birthDate = '';
   birthTime = '';
   birthPlace = '';
+  placeSuggestions: PlaceSuggestion[] = [];
   gender = '';
   category = 'General';
 
@@ -222,6 +228,11 @@ export class AiGuruComponent implements OnDestroy {
         this.error = 'Could not get an answer. The server may be waking up — please try again.';
       },
     });
+  }
+
+  onPlaceInput(q: string): void {
+    if (q.trim().length < 2) return;
+    this.api.searchPlaces(q.trim()).subscribe(list => (this.placeSuggestions = list));
   }
 
   toggleMic(): void {

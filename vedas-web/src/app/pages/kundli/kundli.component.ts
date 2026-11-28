@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
-import { KundliRequest, KundliResponse, MilanResponse } from '../../core/models';
+import { KundliRequest, KundliResponse, MilanResponse, PlaceSuggestion } from '../../core/models';
 
 @Component({
   selector: 'app-kundli',
@@ -26,6 +26,14 @@ import { KundliRequest, KundliResponse, MilanResponse } from '../../core/models'
           <label>Name <input [(ngModel)]="form.name" name="name" placeholder="Native name" /></label>
           <label>Birth Date <input type="date" [(ngModel)]="form.birthDate" name="birthDate" required /></label>
           <label>Birth Time <input type="time" [(ngModel)]="form.birthTime" name="birthTime" required /></label>
+          <label>City / Place
+            <input [(ngModel)]="cityQuery" name="city" list="kundli-places" (input)="onCityInput($any($event.target).value)" (change)="onCitySelect($any($event.target).value)" placeholder="Search city..." />
+          </label>
+          <datalist id="kundli-places">
+            @for (pl of places; track pl.displayName) {
+              <option [value]="pl.displayName"></option>
+            }
+          </datalist>
           <label>Latitude <input type="number" step="0.0001" [(ngModel)]="form.latitude" name="lat" /></label>
           <label>Longitude <input type="number" step="0.0001" [(ngModel)]="form.longitude" name="lon" /></label>
           <button type="submit" class="btn btn-primary" [disabled]="loading">{{ loading ? 'Calculating...' : 'Generate Astronomical Kundli' }}</button>
@@ -150,6 +158,22 @@ export class KundliComponent {
 
   kundli: KundliResponse | null = null;
   milan: MilanResponse | null = null;
+  cityQuery = 'New Delhi, Delhi, India';
+  places: PlaceSuggestion[] = [];
+
+  onCityInput(q: string): void {
+    if (q.trim().length < 2) return;
+    this.api.searchPlaces(q.trim()).subscribe(list => (this.places = list));
+  }
+
+  onCitySelect(val: string): void {
+    const match = this.places.find(p => p.displayName === val);
+    if (match) {
+      this.form.latitude = match.latitude;
+      this.form.longitude = match.longitude;
+      this.form.timezoneOffset = match.timezoneOffset;
+    }
+  }
 
   runKundli(): void {
     this.loading = true;
