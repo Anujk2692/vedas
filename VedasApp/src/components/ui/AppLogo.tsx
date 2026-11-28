@@ -13,6 +13,7 @@ interface Props {
 }
 
 export function AppLogo({size = 48, showRing = true, style, imageStyle}: Props) {
+  const innerSize = showRing ? Math.round(size * 0.84) : size;
   return (
     <View
       style={[
@@ -22,6 +23,7 @@ export function AppLogo({size = 48, showRing = true, style, imageStyle}: Props) 
           width: size,
           height: size,
           borderRadius: size / 2,
+          backgroundColor: '#fff8f0',
         },
         style,
       ]}>
@@ -29,13 +31,13 @@ export function AppLogo({size = 48, showRing = true, style, imageStyle}: Props) 
         source={LOGO}
         style={[
           {
-            width: size,
-            height: size,
-            borderRadius: size / 2,
+            width: innerSize,
+            height: innerSize,
+            borderRadius: innerSize / 2,
           },
           imageStyle,
         ]}
-        resizeMode="cover"
+        resizeMode="contain"
         accessibilityLabel="Sanatan Gyan logo"
       />
     </View>
