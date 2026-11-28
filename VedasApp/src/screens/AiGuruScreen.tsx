@@ -4,6 +4,7 @@ import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import React, {useCallback, useEffect, useState} from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -313,6 +314,28 @@ export function AiGuruScreen() {
                 </Pressable>
               ))}
             </View>
+            <Pressable
+              style={styles.jyotishSearchBtn}
+              disabled={loading}
+              onPress={() => {
+                Keyboard.dismiss();
+                const q =
+                  question.trim() ||
+                  (language === 'hi' || language === 'sa'
+                    ? `${category} के लिए मेरी संपूर्ण वैदिक ज्योतिष, कुंडली, अंक ज्योतिष, लो शु ग्रिड व उपाय रिपोर्ट बताएं।`
+                    : `Give my complete Vedic Astrology, Kundli, Numerology, Lo Shu Grid & Remedies report for ${category}.`);
+                ask(q);
+              }}>
+              <Text style={styles.jyotishSearchBtnText}>
+                {loading
+                  ? language === 'hi' || language === 'sa'
+                    ? 'खोज रहे हैं…'
+                    : 'Analyzing…'
+                  : language === 'hi' || language === 'sa'
+                    ? '🔍 ज्योतिष व अंक ज्योतिष खोजें'
+                    : '🔍 Search Jyotish & Numerology'}
+              </Text>
+            </Pressable>
           </View>
         ) : null}
 
@@ -523,6 +546,14 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   astroToggleText: {fontSize: 12, fontWeight: '700', color: colors.primaryDark},
+  jyotishSearchBtn: {
+    backgroundColor: colors.primary,
+    paddingVertical: 12,
+    borderRadius: borderRadius.full,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  jyotishSearchBtnText: {color: colors.white, fontWeight: '800', fontSize: 14},
   astroCard: {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,

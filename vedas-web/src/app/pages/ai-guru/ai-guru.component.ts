@@ -49,6 +49,9 @@ import { AskResponse, PlaceSuggestion } from '../../core/models';
             <option value="Health">Health & Peace / स्वास्थ्य</option>
             <option value="Vastu">Home & Vastu / वास्तु</option>
           </select>
+          <button type="button" class="btn btn-primary" (click)="searchJyotish()" [disabled]="loading">
+            {{ loading ? 'Analyzing…' : '🔍 Search Jyotish & Numerology' }}
+          </button>
         </div>
       }
 
@@ -233,6 +236,13 @@ export class AiGuruComponent implements OnDestroy {
   onPlaceInput(q: string): void {
     if (q.trim().length < 2) return;
     this.api.searchPlaces(q.trim()).subscribe(list => (this.placeSuggestions = list));
+  }
+
+  searchJyotish(): void {
+    if (!this.question.trim()) {
+      this.question = `Give my complete Vedic Astrology, Kundli, Numerology, Lo Shu Grid & Remedies report for ${this.category}.`;
+    }
+    this.ask();
   }
 
   toggleMic(): void {
