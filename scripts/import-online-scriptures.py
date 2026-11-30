@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 import urllib.request
 from collections import defaultdict
 
@@ -63,24 +64,41 @@ def post_batch(api: str, slug: str, chapters: list[dict], remove_pdf: bool, secr
     if secret:
         headers["X-Webhook-Secret"] = secret
     payload = {"removePdfLink": remove_pdf, "chapters": chapters}
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    for attempt in range(1, 5):
+        try:
+            req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception as err:
+            if attempt == 4:
+                raise
+            print(f"[{slug}] Retry {attempt}/3 after error: {err}")
+            time.sleep(4 * attempt)
+    raise RuntimeError("Unreachable")
 
 
-def upload_in_batches(api: str, slug: str, chapters: list[dict], batch_size: int, remove_pdf: bool, secret: str) -> None:
-    for i in range(0, len(chapters), batch_size):
-        chunk = chapters[i:i + batch_size]
+def upload_in_batches(
+    api: str,
+    slug: str,
+    chapters: list[dict],
+    batch_size: int,
+    remove_pdf: bool,
+    secret: str,
+    skip_chapters: int = 0,
+) -> None:
+    pending = [c for c in chapters if c["number"] > skip_chapters]
+    for i in range(0, len(pending), batch_size):
+        chunk = pending[i:i + batch_size]
         res = post_batch(api, slug, chunk, remove_pdf and i == 0, secret)
-        print(f"[{slug}] Batch {i // batch_size + 1}: +{res['chaptersImported']} ch, +{res['versesImported']} verses (total: {res['totalChapters']} ch / {res['totalVerses']} verses)")
+        print(
+            f"[{slug}] Ch {chunk[0]['number']}..{chunk[-1]['number']}: "
+            f"+{res['chaptersImported']} ch, +{res['versesImported']} verses "
+            f"(total: {res['totalChapters']} ch / {res['totalVerses']} verses)"
+        )
 
 
-def import_ramayana(api: str, secret: str, max_kandas: int | None) -> None:
+def import_ramayana(api: str, secret: str, max_kandas: int | None, skip_chapters: int = 0) -> None:
     chapters: list[dict] = []
     ch_num = 1
     kandas = RAMAYANA_KANDAS[:max_kandas] if max_kandas else RAMAYANA_KANDAS
@@ -115,10 +133,10 @@ def import_ramayana(api: str, secret: str, max_kandas: int | None) -> None:
             })
             ch_num += 1
 
-    upload_in_batches(api, "ramayana", chapters, 3, True, secret)
+    upload_in_batches(api, "ramayana", chapters, 2, True, secret, skip_chapters)
 
 
-def import_mahabharata(api: str, secret: str, max_parvas: int | None) -> None:
+def import_mahabharata(api: str, secret: str, max_parvas: int | None, skip_chapters: int = 0) -> None:
     chapters: list[dict] = []
     ch_num = 1
     parvas = MAHABHARATA_PARVAS[:max_parvas] if max_parvas else MAHABHARATA_PARVAS
@@ -153,7 +171,7 @@ def import_mahabharata(api: str, secret: str, max_parvas: int | None) -> None:
             })
             ch_num += 1
 
-    upload_in_batches(api, "mahabharata", chapters, 3, True, secret)
+    upload_in_batches(api, "mahabharata", chapters, 2, True, secret, skip_chapters)
 
 
 def main() -> None:
@@ -163,12 +181,13 @@ def main() -> None:
     parser.add_argument("--secret", default="", help="Optional X-Webhook-Secret")
     parser.add_argument("--max-kandas", type=int, default=0, help="Limit Ramayana kandas (0 = all)")
     parser.add_argument("--max-parvas", type=int, default=0, help="Limit Mahabharata parvas (0 = all)")
+    parser.add_argument("--skip-chapters", type=int, default=0, help="Resume after chapter number")
     args = parser.parse_args()
 
     if args.only in ("ramayana", "all"):
-        import_ramayana(args.api, args.secret, args.max_kandas or None)
+        import_ramayana(args.api, args.secret, args.max_kandas or None, args.skip_chapters)
     if args.only in ("mahabharata", "all"):
-        import_mahabharata(args.api, args.secret, args.max_parvas or None)
+        import_mahabharata(args.api, args.secret, args.max_parvas or None, args.skip_chapters if args.only == "mahabharata" else 0)
 
 
 if __name__ == "__main__":
