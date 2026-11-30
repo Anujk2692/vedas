@@ -10,7 +10,7 @@ import {useUserPreferences} from '../context/UserPreferencesContext';
 import {borderRadius, colors, shadows, spacing} from '../theme/colors';
 
 export function PujaBookingScreen() {
-  useRequireSubscription('Temple Puja & Audio');
+  useRequireSubscription('Temple Puja & Audio', {moduleCode: 'PUJA'});
   const {themeColors} = useUserPreferences();
   const {accountKey} = useSubscription();
   const {playTrack} = useAudioPlayer();

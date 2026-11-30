@@ -52,7 +52,7 @@ async function request<T>(
   const url = `${baseUrl}${path}${langParam}`;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), 45000);
 
   try {
     const response = await fetch(url, {signal: controller.signal});
@@ -73,7 +73,7 @@ async function request<T>(
   }
 }
 
-async function postRequest<T>(path: string, body: unknown, timeoutMs = 20000): Promise<T> {
+async function postRequest<T>(path: string, body: unknown, timeoutMs = 45000): Promise<T> {
   const baseUrl = await getApiBaseUrl();
   const url = `${baseUrl}${path}`;
 
@@ -177,19 +177,22 @@ export const api = {
   getChalisa: (slug: string, lang: string) => request<DevotionalItem>(`/chalisas/${slug}`, lang),
   getBhajans: (lang: string) => request<DevotionalItem[]>('/bhajans', lang),
   getBhajan: (slug: string, lang: string) => request<DevotionalItem>(`/bhajans/${slug}`, lang),
-  getSubscriptionStatus: (accountKey: string) =>
-    request<SubscriptionStatus>(`/subscription/status?accountKey=${encodeURIComponent(accountKey)}`, 'en', {
-      skipCache: true,
-    }),
+  getSubscriptionStatus: (accountKey: string, moduleCode?: string) => {
+    const qs = moduleCode
+      ? `accountKey=${encodeURIComponent(accountKey)}&moduleCode=${encodeURIComponent(moduleCode)}`
+      : `accountKey=${encodeURIComponent(accountKey)}`;
+    return request<SubscriptionStatus>(`/subscription/status?${qs}`, 'en', {skipCache: true});
+  },
   activateSubscription: (payload: {
     accountKey: string;
+    moduleCode?: string;
     planCode: string;
     provider?: string;
     transactionId?: string;
     sandbox?: boolean;
   }) => postRequest<SubscriptionStatus>('/subscription/activate', payload),
-  cancelSubscription: (accountKey: string) =>
-    postRequest<SubscriptionStatus>('/subscription/cancel', {accountKey}),
+  cancelSubscription: (accountKey: string, moduleCode?: string) =>
+    postRequest<SubscriptionStatus>('/subscription/cancel', {accountKey, moduleCode}),
   syncBookmarks: (deviceId: string, bookmarks: BookmarkSyncItem[]) =>
     postRequest<BookmarkSyncItem[]>('/user/bookmarks/sync', {deviceId, bookmarks}),
   computeKundli: (payload: import('./types').KundliRequest) =>

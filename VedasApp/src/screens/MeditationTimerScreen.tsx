@@ -31,7 +31,7 @@ const CATEGORIES = [
 ];
 
 export function MeditationTimerScreen() {
-  useRequireSubscription('24 Yoga Asanas + Videos');
+  useRequireSubscription('24 Yoga Asanas + Videos', {moduleCode: 'YOGA'});
   const {recordSadhanaPractice, themeColors} = useUserPreferences();
   const {language} = useLanguage();
   const isHi = language === 'hi' || language === 'sa';

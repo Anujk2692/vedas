@@ -68,7 +68,8 @@ export function SettingsScreen() {
     >
   >();
   const {language, languages} = useLanguage();
-  const {isSubscribed} = useSubscription();
+  const {isModuleUnlocked} = useSubscription();
+  const offlineUnlocked = isModuleUnlocked('OFFLINE_CACHE');
   const {
     favorites,
     removeFavorite,
@@ -112,8 +113,8 @@ export function SettingsScreen() {
   };
 
   const clearCache = async () => {
-    if (!isSubscribed) {
-      navigation.navigate('Subscription', {lockedFeature: 'Offline Cache'});
+    if (!offlineUnlocked) {
+      navigation.navigate('Subscription', {lockedFeature: 'Offline Cache', moduleCode: 'OFFLINE_CACHE'});
       return;
     }
     await clearAllApiCache();
@@ -394,15 +395,15 @@ export function SettingsScreen() {
             </Text>
           ) : null}
           <Text style={styles.hint}>
-            {isSubscribed
+            {offlineUnlocked
               ? 'Offline Cache unlocked: scriptures, aartis, and hub data work offline after first load. Clear cache to refresh from the server.'
-              : '🔒 Offline Cache requires Sanatan Plus. Tap below to unlock.'}
+              : '🔒 Offline Cache requires Sanatan Plus (₹1 / 1 day or ₹21 / 30 days). Tap below to unlock.'}
           </Text>
           <Pressable
             style={({pressed}) => [styles.secondaryBtn, pressed && styles.pressed]}
             onPress={clearCache}>
             <Text style={styles.secondaryBtnText}>
-              {!isSubscribed
+              {!offlineUnlocked
                 ? '🔒 Unlock Offline Cache'
                 : cacheCleared
                   ? 'Cache Cleared ✓'

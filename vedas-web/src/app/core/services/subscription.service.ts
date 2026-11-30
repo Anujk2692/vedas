@@ -32,20 +32,29 @@ export class SubscriptionService {
     this.status.set(next);
   }
 
-  refreshStatus(rawKey?: string): Observable<SubscriptionStatus> {
-    const key = (rawKey ?? this.getAccountKey()).trim() || 'demo@sanatangyan.app';
-    this.saveAccountKey(key);
-    return this.api.getSubscriptionStatus(key).pipe(tap(res => this.status.set(res)));
+  isModuleUnlocked(moduleCode?: string): boolean {
+    const s = this.status();
+    if (!s) return false;
+    const unlocked = s.unlockedModules ?? [];
+    if (unlocked.includes('ALL')) return true;
+    if (!moduleCode) return s.active || unlocked.length > 0;
+    return unlocked.includes(moduleCode.toUpperCase());
   }
 
-  checkAccess(): Observable<boolean> {
+  refreshStatus(rawKey?: string, moduleCode?: string): Observable<SubscriptionStatus> {
+    const key = (rawKey ?? this.getAccountKey()).trim() || 'demo@sanatangyan.app';
+    this.saveAccountKey(key);
+    return this.api.getSubscriptionStatus(key, moduleCode).pipe(tap(res => this.status.set(res)));
+  }
+
+  checkAccess(moduleCode?: string): Observable<boolean> {
     const key = this.getAccountKey();
     const current = this.status();
     if (current && current.accountKey.toLowerCase() === key.toLowerCase()) {
-      return of(current.active);
+      return of(this.isModuleUnlocked(moduleCode));
     }
-    return this.refreshStatus(key).pipe(
-      map(res => res.active),
+    return this.refreshStatus(key, moduleCode).pipe(
+      map(() => this.isModuleUnlocked(moduleCode)),
       catchError(() => of(false)),
     );
   }

@@ -6,7 +6,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "subscription_accounts", indexes = {
-        @Index(name = "idx_sub_account_key", columnList = "accountKey", unique = true)
+        @Index(name = "idx_sub_account_module", columnList = "accountKey,moduleCode", unique = true)
 })
 public class SubscriptionAccount {
 
@@ -14,17 +14,20 @@ public class SubscriptionAccount {
     @Column(length = 36)
     private String id = UUID.randomUUID().toString();
 
-    @Column(nullable = false, unique = true, length = 160)
+    @Column(nullable = false, length = 160)
     private String accountKey;
 
+    @Column(nullable = false, length = 40)
+    private String moduleCode = "ALL"; // ALL, AI_GURU, KUNDLI, AARTI, CHALISA_BHAJAN, YOGA, CHILD_NAMES, PUJA, LIVE_CONSULT, OFFLINE_CACHE
+
     @Column(nullable = false, length = 32)
-    private String planCode = "FREE"; // FREE, MONTHLY, YEARLY, LIFETIME
+    private String planCode = "FREE"; // FREE, DAILY_1, MONTHLY_21
 
     @Column(nullable = false, length = 32)
     private String status = "INACTIVE"; // ACTIVE, EXPIRED, CANCELLED, INACTIVE
 
     @Column(nullable = false, length = 32)
-    private String provider = "NONE"; // DEV_SANDBOX, APPLE, GOOGLE, REVENUECAT, RAZORPAY, STRIPE
+    private String provider = "NONE";
 
     @Column(length = 160)
     private String transactionId;
@@ -39,6 +42,8 @@ public class SubscriptionAccount {
     public void setId(String id) { this.id = id; }
     public String getAccountKey() { return accountKey; }
     public void setAccountKey(String accountKey) { this.accountKey = accountKey; }
+    public String getModuleCode() { return moduleCode; }
+    public void setModuleCode(String moduleCode) { this.moduleCode = moduleCode; }
     public String getPlanCode() { return planCode; }
     public void setPlanCode(String planCode) { this.planCode = planCode; }
     public String getStatus() { return status; }

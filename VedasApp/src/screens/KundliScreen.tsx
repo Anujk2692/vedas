@@ -9,7 +9,7 @@ import {useUserPreferences} from '../context/UserPreferencesContext';
 import {borderRadius, colors, shadows, spacing} from '../theme/colors';
 
 export function KundliScreen() {
-  useRequireSubscription('Full Astronomical Kundli & Milan');
+  useRequireSubscription('Full Astronomical Kundli & Milan', {moduleCode: 'KUNDLI'});
   const {themeColors} = useUserPreferences();
   const [tab, setTab] = useState<'kundli' | 'milan'>('kundli');
   const [loading, setLoading] = useState(false);

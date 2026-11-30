@@ -22,11 +22,13 @@ import {borderRadius, colors, shadows, spacing} from '../theme/colors';
 export function SubscriptionScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'Subscription'>>();
   const lockedFeature = route.params?.lockedFeature;
+  const initialModule = route.params?.moduleCode ?? 'ALL';
   const {language} = useLanguage();
   const {themeColors} = useUserPreferences();
-  const {accountKey, setAccountKey, status, setStatus, refreshStatus} = useSubscription();
+  const {accountKey, setAccountKey, status, setStatus, refreshStatus, isModuleUnlocked} = useSubscription();
   const isHi = language === 'hi' || language === 'sa';
 
+  const [selectedModule, setSelectedModule] = useState(initialModule);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [otpSent, setOtpSent] = useState(false);
@@ -63,14 +65,14 @@ export function SubscriptionScreen() {
     }
   };
 
-  const loadStatus = async (keyOverride?: string) => {
+  const loadStatus = async (keyOverride?: string, modOverride?: string) => {
     const key = (keyOverride ?? accountKey).trim();
     if (!key) {
       return;
     }
     setLoading(true);
     setError(null);
-    const res = await refreshStatus(key);
+    const res = await refreshStatus(key, modOverride ?? selectedModule);
     if (!res) {
       setError('Unable to check subscription');
     }
@@ -78,9 +80,11 @@ export function SubscriptionScreen() {
   };
 
   useEffect(() => {
-    refreshStatus(accountKey).catch(() => undefined);
+    const mod = route.params?.moduleCode ?? 'ALL';
+    setSelectedModule(mod);
+    refreshStatus(accountKey, mod).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [route.params?.moduleCode]);
 
   const activate = async (plan: SubscriptionPlan, sandbox: boolean) => {
     const key = accountKey.trim();
@@ -96,6 +100,7 @@ export function SubscriptionScreen() {
         : `${storeProvider}-LIVE-${plan.code}-${Date.now()}`;
       const res = await api.activateSubscription({
         accountKey: key,
+        moduleCode: selectedModule,
         planCode: plan.code,
         provider: sandbox ? 'DEV_SANDBOX' : storeProvider,
         transactionId: txId,
@@ -117,7 +122,7 @@ export function SubscriptionScreen() {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.cancelSubscription(key);
+      const res = await api.cancelSubscription(key, selectedModule);
       setStatus(res);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Cancel failed');
@@ -221,6 +226,37 @@ export function SubscriptionScreen() {
 
       {status ? (
         <>
+          {status.modules?.length ? (
+            <View style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.borderLight}]}>
+              <Text style={[styles.label, {color: themeColors.primaryDark}]}>
+                {isHi ? 'मॉड्यूल चुनें (₹1 / 1 दिन · ₹21 / 30 दिन):' : 'Select Module (₹1 / 1 Day · ₹21 / 30 Days):'}
+              </Text>
+              <View style={styles.modWrap}>
+                {status.modules.map(m => {
+                  const activeMod = isModuleUnlocked(m.code);
+                  const selected = selectedModule === m.code;
+                  return (
+                    <Pressable
+                      key={m.code}
+                      style={[
+                        styles.modChip,
+                        selected && styles.modChipOn,
+                        activeMod && !selected && styles.modChipUnlocked,
+                      ]}
+                      onPress={() => {
+                        setSelectedModule(m.code);
+                        loadStatus(accountKey, m.code);
+                      }}>
+                      <Text style={[styles.modChipText, selected && {color: '#fff'}]}>
+                        {activeMod ? '✅' : '🔒'} {isHi ? m.titleHi : m.titleEn}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
           <View
             style={[
               styles.card,
@@ -387,4 +423,15 @@ const styles = StyleSheet.create({
   cancelBtn: {alignSelf: 'flex-start', paddingVertical: 6},
   cancelText: {color: '#b91c1c', fontWeight: '700', fontSize: 13},
   error: {color: '#b91c1c', backgroundColor: '#fef2f2', padding: 10, borderRadius: 10, fontSize: 13},
+  modWrap: {flexDirection: 'row', flexWrap: 'wrap', gap: 6},
+  modChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#d6c3b3',
+  },
+  modChipOn: {backgroundColor: colors.primary, borderColor: colors.primary},
+  modChipUnlocked: {backgroundColor: '#f0fdf4', borderColor: '#22c55e'},
+  modChipText: {fontSize: 12, fontWeight: '700', color: '#7a3200'},
 });

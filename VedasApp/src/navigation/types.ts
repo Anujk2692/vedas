@@ -18,7 +18,7 @@ export type RootStackParamList = {
   ChildNames: undefined;
   Devotional: {mode: 'chalisas' | 'bhajans'; title: string};
   MeditationTimer: undefined;
-  Subscription: {lockedFeature?: string} | undefined;
+  Subscription: {lockedFeature?: string; moduleCode?: string} | undefined;
   Kundli: undefined;
   PanchangMuhurat: undefined;
   PujaBooking: undefined;

@@ -14,8 +14,9 @@ interface SubscriptionContextValue {
   status: SubscriptionStatus | null;
   setStatus: (status: SubscriptionStatus | null) => void;
   isSubscribed: boolean;
+  isModuleUnlocked: (moduleCode?: string) => boolean;
   loading: boolean;
-  refreshStatus: (keyOverride?: string) => Promise<SubscriptionStatus | null>;
+  refreshStatus: (keyOverride?: string, moduleCode?: string) => Promise<SubscriptionStatus | null>;
 }
 
 const SubscriptionContext = createContext<SubscriptionContextValue>({
@@ -24,6 +25,7 @@ const SubscriptionContext = createContext<SubscriptionContextValue>({
   status: null,
   setStatus: () => undefined,
   isSubscribed: false,
+  isModuleUnlocked: () => false,
   loading: true,
   refreshStatus: async () => null,
 });
@@ -34,12 +36,12 @@ export function SubscriptionProvider({children}: {children: React.ReactNode}) {
   const [loading, setLoading] = useState(true);
 
   const refreshStatus = useCallback(
-    async (keyOverride?: string): Promise<SubscriptionStatus | null> => {
+    async (keyOverride?: string, moduleCode?: string): Promise<SubscriptionStatus | null> => {
       const key = (keyOverride ?? accountKey).trim() || 'demo@sanatangyan.app';
       await AsyncStorage.setItem(ACCOUNT_STORAGE_KEY, key).catch(() => undefined);
       setLoading(true);
       try {
-        const res = await api.getSubscriptionStatus(key);
+        const res = await api.getSubscriptionStatus(key, moduleCode);
         setStatus(res);
         return res;
       } catch {
@@ -62,6 +64,23 @@ export function SubscriptionProvider({children}: {children: React.ReactNode}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const isModuleUnlocked = useCallback(
+    (moduleCode?: string) => {
+      if (!status) {
+        return false;
+      }
+      const unlocked = status.unlockedModules ?? [];
+      if (unlocked.includes('ALL')) {
+        return true;
+      }
+      if (!moduleCode) {
+        return status.active || unlocked.length > 0;
+      }
+      return unlocked.includes(moduleCode.toUpperCase());
+    },
+    [status],
+  );
+
   return (
     <SubscriptionContext.Provider
       value={{
@@ -70,6 +89,7 @@ export function SubscriptionProvider({children}: {children: React.ReactNode}) {
         status,
         setStatus,
         isSubscribed: status?.active === true,
+        isModuleUnlocked,
         loading,
         refreshStatus,
       }}>
@@ -84,22 +104,24 @@ export function useSubscription() {
 
 export function useRequireSubscription(
   featureLabel: string,
-  options?: {isTab?: boolean},
+  options?: {isTab?: boolean; moduleCode?: string},
 ) {
-  const {isSubscribed, loading} = useSubscription();
+  const {isModuleUnlocked, loading} = useSubscription();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const mod = options?.moduleCode ?? 'ALL';
+  const unlocked = isModuleUnlocked(mod);
 
   useFocusEffect(
     useCallback(() => {
-      if (!loading && !isSubscribed) {
+      if (!loading && !unlocked) {
         if (options?.isTab) {
-          navigation.navigate('Subscription', {lockedFeature: featureLabel});
+          navigation.navigate('Subscription', {lockedFeature: featureLabel, moduleCode: mod});
         } else {
-          navigation.replace('Subscription', {lockedFeature: featureLabel});
+          navigation.replace('Subscription', {lockedFeature: featureLabel, moduleCode: mod});
         }
       }
-    }, [loading, isSubscribed, navigation, featureLabel, options?.isTab]),
+    }, [loading, unlocked, navigation, featureLabel, mod, options?.isTab]),
   );
 
-  return {isSubscribed, loading};
+  return {isSubscribed: unlocked, loading};
 }

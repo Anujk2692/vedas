@@ -17,8 +17,15 @@ public final class SubscriptionDtos {
             int amountPaise
     ) {}
 
+    public record ModuleInfo(
+            String code,
+            String titleEn,
+            String titleHi
+    ) {}
+
     public record StatusResponse(
             String accountKey,
+            String moduleCode,
             boolean active,
             String planCode,
             String status,
@@ -27,7 +34,9 @@ public final class SubscriptionDtos {
             boolean devTestingEnabled,
             boolean razorpayConfigured,
             String expiresAt,
-            List<PlanInfo> plans
+            List<String> unlockedModules,
+            List<PlanInfo> plans,
+            List<ModuleInfo> modules
     ) {}
 
     public record RazorpayOrderResponse(
@@ -36,6 +45,7 @@ public final class SubscriptionDtos {
             int amountPaise,
             String currency,
             String planCode,
+            String moduleCode,
             String planName,
             String accountKey
     ) {}
@@ -44,6 +54,9 @@ public final class SubscriptionDtos {
         @NotBlank(message = "accountKey is required")
         @Size(max = 160)
         private String accountKey;
+
+        @Size(max = 40)
+        private String moduleCode;
 
         @NotBlank(message = "planCode is required")
         @Size(max = 32)
@@ -59,6 +72,8 @@ public final class SubscriptionDtos {
 
         public String getAccountKey() { return accountKey; }
         public void setAccountKey(String accountKey) { this.accountKey = accountKey; }
+        public String getModuleCode() { return moduleCode; }
+        public void setModuleCode(String moduleCode) { this.moduleCode = moduleCode; }
         public String getPlanCode() { return planCode; }
         public void setPlanCode(String planCode) { this.planCode = planCode; }
         public String getProvider() { return provider; }
@@ -74,15 +89,21 @@ public final class SubscriptionDtos {
         @Size(max = 160)
         private String accountKey;
 
+        @Size(max = 40)
+        private String moduleCode;
+
         public String getAccountKey() { return accountKey; }
         public void setAccountKey(String accountKey) { this.accountKey = accountKey; }
+        public String getModuleCode() { return moduleCode; }
+        public void setModuleCode(String moduleCode) { this.moduleCode = moduleCode; }
     }
 
     public static class WebhookRequest {
         @NotBlank
         private String accountKey;
+        private String moduleCode;
         @NotBlank
-        private String eventType; // RENEWAL, INITIAL_PURCHASE, CANCELLATION, EXPIRATION
+        private String eventType;
         private String planCode;
         private String provider;
         private String transactionId;
@@ -90,6 +111,8 @@ public final class SubscriptionDtos {
 
         public String getAccountKey() { return accountKey; }
         public void setAccountKey(String accountKey) { this.accountKey = accountKey; }
+        public String getModuleCode() { return moduleCode; }
+        public void setModuleCode(String moduleCode) { this.moduleCode = moduleCode; }
         public String getEventType() { return eventType; }
         public void setEventType(String eventType) { this.eventType = eventType; }
         public String getPlanCode() { return planCode; }
@@ -107,12 +130,17 @@ public final class SubscriptionDtos {
         @Size(max = 160)
         private String accountKey;
 
+        @Size(max = 40)
+        private String moduleCode;
+
         @NotBlank(message = "planCode is required")
         @Size(max = 32)
         private String planCode;
 
         public String getAccountKey() { return accountKey; }
         public void setAccountKey(String accountKey) { this.accountKey = accountKey; }
+        public String getModuleCode() { return moduleCode; }
+        public void setModuleCode(String moduleCode) { this.moduleCode = moduleCode; }
         public String getPlanCode() { return planCode; }
         public void setPlanCode(String planCode) { this.planCode = planCode; }
     }
@@ -121,6 +149,9 @@ public final class SubscriptionDtos {
         @NotBlank(message = "accountKey is required")
         @Size(max = 160)
         private String accountKey;
+
+        @Size(max = 40)
+        private String moduleCode;
 
         @NotBlank(message = "planCode is required")
         @Size(max = 32)
@@ -140,6 +171,8 @@ public final class SubscriptionDtos {
 
         public String getAccountKey() { return accountKey; }
         public void setAccountKey(String accountKey) { this.accountKey = accountKey; }
+        public String getModuleCode() { return moduleCode; }
+        public void setModuleCode(String moduleCode) { this.moduleCode = moduleCode; }
         public String getPlanCode() { return planCode; }
         public void setPlanCode(String planCode) { this.planCode = planCode; }
         public String getRazorpayOrderId() { return razorpayOrderId; }

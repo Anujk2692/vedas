@@ -16,8 +16,10 @@ public class SubscriptionController {
     }
 
     @GetMapping("/status")
-    public StatusResponse status(@RequestParam String accountKey) {
-        return subscriptionService.getStatus(accountKey);
+    public StatusResponse status(
+            @RequestParam String accountKey,
+            @RequestParam(required = false) String moduleCode) {
+        return subscriptionService.getStatus(accountKey, moduleCode);
     }
 
     @PostMapping("/activate")

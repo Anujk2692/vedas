@@ -31,7 +31,7 @@ const FILTER_LABELS: Record<Filter, string> = {
 };
 
 export function AartiListScreen() {
-  useRequireSubscription('48 Aartis with Audio', {isTab: true});
+  useRequireSubscription('48 Aartis with Audio', {isTab: true, moduleCode: 'AARTI'});
   const navigation = useNavigation<
     CompositeNavigationProp<
       BottomTabNavigationProp<TabParamList, 'Aarti'>,

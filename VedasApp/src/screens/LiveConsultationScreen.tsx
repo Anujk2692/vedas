@@ -7,7 +7,7 @@ import {useUserPreferences} from '../context/UserPreferencesContext';
 import {borderRadius, colors, shadows, spacing} from '../theme/colors';
 
 export function LiveConsultationScreen() {
-  useRequireSubscription('Live Astrologer Consultation');
+  useRequireSubscription('Live Astrologer Consultation', {moduleCode: 'LIVE_CONSULT'});
   const {themeColors} = useUserPreferences();
   const {accountKey} = useSubscription();
 

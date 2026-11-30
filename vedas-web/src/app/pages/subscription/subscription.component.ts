@@ -12,12 +12,12 @@ import { SubscriptionPlan, SubscriptionStatus } from '../../core/models';
   imports: [FormsModule],
   template: `
     <div class="container narrow">
-      <h1>{{ isHi ? '👑 सनातन प्लस — एक सदस्यता, संपूर्ण ऐप' : '👑 Sanatan Plus — One Subscription for Everything' }}</h1>
+      <h1>{{ isHi ? '👑 सनातन प्लस — ₹1 (1 दिन) / ₹21 (30 दिन)' : '👑 Sanatan Plus — ₹1 (1 Day) / ₹21 (30 Days)' }}</h1>
       <p class="sub">
         {{
           isHi
-            ? 'एक ही सदस्यता से Web, iOS और Android पर AI गुरु ज्योतिष/अंक ज्योतिष, सभी 48 आरती, 47 चालीसा, 59 भजन, 24 योग आसन और नामकरण अनलॉक करें।'
-            : 'One unified subscription unlocks AI Guru Jyotish/Numerology, all 48 Aartis, 47 Chalisas, 59 Bhajans, 24 Yoga Asanas & Child Names across Web, iOS, and Android.'
+            ? 'किसी भी मॉड्यूल को ₹1 में 1 दिन या ₹21 में 30 दिन के लिए अनलॉक करें (Web, iOS व Android पर सिंक)।'
+            : 'Unlock any module for ₹1 (1 day) or ₹21 (30 days) — synced across Web, iOS, and Android.'
         }}
       </p>
 
@@ -48,14 +48,14 @@ import { SubscriptionPlan, SubscriptionStatus } from '../../core/models';
         }
       </div>
 
-      @if (lockedRedirect && !status?.active) {
+      @if (lockedRedirect && !isSelectedUnlocked()) {
         <div class="lock-banner">
-          <strong>🔒 {{ isHi ? 'प्रीमियम सुविधा लॉक है' : 'Subscription Required' }}</strong>
+          <strong>🔒 {{ isHi ? 'प्रीमियम सुविधा लॉक है' : 'Subscription Required' }} ({{ selectedModule }})</strong>
           <span>
             {{
               isHi
-                ? 'AI गुरु (कुंडली/अंक ज्योतिष), 48 आरती, 47 चालीसा, 59 भजन, 24 योग आसन, नामकरण और ऑफ़लाइन कैश अनलॉक करने के लिए सनातन प्लस लें।'
-                : 'Subscribe to Sanatan Plus to unlock Unlimited AI Guru, 48 Aartis, 47 Chalisas, 59 Bhajans, 24 Yoga Asanas + Videos, Child Name Studio & Offline Cache.'
+                ? 'इस मॉड्यूल को खोलने के लिए ₹1 (1 दिन) या ₹21 (30 दिन) का पास चुनें।'
+                : 'Choose the ₹1 (1-Day) or ₹21 (30-Day) pass below to unlock this module.'
             }}
           </span>
         </div>
@@ -66,41 +66,57 @@ import { SubscriptionPlan, SubscriptionStatus } from '../../core/models';
       }
 
       @if (status) {
-        <div class="card status-card" [class.active]="status.active">
+        @if (status.modules?.length) {
+          <div class="card" style="margin-bottom: 1rem;">
+            <label class="lbl">{{ isHi ? 'मॉड्यूल चुनें:' : 'Select Module:' }}</label>
+            <div class="module-chips">
+              @for (m of status.modules; track m.code) {
+                <button
+                  type="button"
+                  class="mod-chip"
+                  [class.selected]="selectedModule === m.code"
+                  [class.unlocked]="isModuleActive(m.code)"
+                  (click)="selectModule(m.code)">
+                  {{ isModuleActive(m.code) ? '✅' : '🔒' }} {{ isHi ? m.titleHi : m.titleEn }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="card status-card" [class.active]="isSelectedUnlocked()">
           <div class="status-top">
-            <span class="badge" [class.on]="status.active">
-              {{ status.active ? (isHi ? '✅ सक्रिय (ACTIVE)' : '✅ ACTIVE') : (isHi ? 'मुफ़्त प्लान (FREE)' : 'FREE PLAN') }}
+            <span class="badge" [class.on]="isSelectedUnlocked()">
+              {{ isSelectedUnlocked() ? (isHi ? '✅ सक्रिय (ACTIVE)' : '✅ ACTIVE') : (isHi ? 'मुफ़्त प्लान (FREE)' : 'FREE PLAN') }}
             </span>
-            @if (status.sandboxMode) {
-              <span class="dev-pill">🧪 Developer Sandbox</span>
-            }
+            <span class="dev-pill">{{ selectedModule }}</span>
           </div>
           <h3>{{ status.planCode }} · {{ status.provider }}</h3>
           @if (status.expiresAt) {
             <p class="meta">{{ isHi ? 'वैधता:' : 'Valid until:' }} {{ status.expiresAt.slice(0, 10) }}</p>
           }
-          @if (status.active && redirectUrl) {
+          @if (isSelectedUnlocked() && redirectUrl) {
             <button type="button" class="btn btn-primary" style="margin-right: 0.5rem;" (click)="continueToRedirect()">
               {{ isHi ? 'अनलॉक सुविधा खोलें →' : 'Continue to Unlocked Feature →' }}
             </button>
           }
-          @if (status.active) {
+          @if (isSelectedUnlocked()) {
             <button type="button" class="btn btn-outline" (click)="cancel()" [disabled]="loading">
-              {{ isHi ? 'सदस्यता रद्द / रीसेट करें' : 'Cancel / Reset to Free' }}
+              {{ isHi ? 'सदस्यता रद्द / रीसेट करें' : 'Cancel / Reset Module' }}
             </button>
           }
         </div>
 
         <div class="plans-grid">
           @for (p of status.plans; track p.code) {
-            <article class="card plan-card" [class.featured]="p.code === 'YEARLY'">
-              <span class="plan-code">{{ p.code }}</span>
+            <article class="card plan-card" [class.featured]="p.code === 'MONTHLY_21'">
+              <span class="plan-code">{{ selectedModule }} · {{ p.code }}</span>
               <h3>{{ isHi ? p.titleHi : p.titleEn }}</h3>
               <p class="price">{{ p.priceDisplay }}</p>
               <p class="note">{{ isHi ? p.billingNoteHi : p.billingNoteEn }}</p>
               <div class="plan-actions">
                 <button type="button" class="btn btn-primary" (click)="payWithRazorpay(p)" [disabled]="loading">
-                  {{ isHi ? '💳 Razorpay से भुगतान करें (UPI / Card)' : '💳 Pay via Razorpay (UPI / Card)' }}
+                  {{ isHi ? '💳 Razorpay से भुगतान करें (' + p.priceDisplay + ')' : '💳 Pay via Razorpay (' + p.priceDisplay + ')' }}
                 </button>
               </div>
             </article>
@@ -110,12 +126,16 @@ import { SubscriptionPlan, SubscriptionStatus } from '../../core/models';
     </div>
   `,
   styles: `
-    .narrow { max-width: 820px; }
+    .narrow { max-width: 860px; }
     .sub { color: #6e4e37; margin-bottom: 1.25rem; }
     .account-card { margin-bottom: 1rem; }
     .lbl { display: block; font-size: 0.85rem; font-weight: 700; color: #7a3200; margin-bottom: 0.5rem; }
     .row { display: flex; gap: 0.65rem; flex-wrap: wrap; }
     .row input { flex: 1; min-width: 220px; padding: 0.65rem 0.9rem; border-radius: 10px; border: 1px solid rgba(196,92,0,0.25); font: inherit; }
+    .module-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .mod-chip { padding: 0.45rem 0.75rem; border-radius: 999px; border: 1px solid rgba(196,92,0,0.25); background: transparent; cursor: pointer; font-weight: 600; font-size: 0.82rem; color: #7a3200; }
+    .mod-chip.selected { border-color: #c45c00; background: #c45c00; color: #fff; }
+    .mod-chip.unlocked:not(.selected) { background: #f0fdf4; border-color: #22c55e; color: #166534; }
     .status-card { margin-bottom: 1rem; border-left: 4px solid #9a7b6a; }
     .status-card.active { border-left-color: #2e7d32; background: #f3fbf4; }
     .status-top { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; }
@@ -123,9 +143,8 @@ import { SubscriptionPlan, SubscriptionStatus } from '../../core/models';
     .badge.on { background: #dcfce7; color: #166534; }
     .dev-pill { font-size: 0.78rem; font-weight: 700; padding: 0.2rem 0.65rem; border-radius: 999px; background: #fef3c7; color: #92400e; }
     .meta { color: #5c4033; font-size: 0.9rem; margin: 0.25rem 0 0.75rem; }
-    .dev-banner { background: #fffbeb; border: 1px solid #f59e0b; border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.25rem; color: #78350f; font-size: 0.9rem; }
     .lock-banner { background: #fff1f2; border: 1px solid #fda4af; border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.25rem; color: #9f1239; font-size: 0.9rem; }
-    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
     .plan-card { display: flex; flex-direction: column; gap: 0.5rem; }
     .plan-card.featured { border: 2px solid #c45c00; }
     .plan-code { font-size: 0.75rem; font-weight: 800; color: #c45c00; }
@@ -143,6 +162,7 @@ export class SubscriptionComponent implements OnInit {
   private readonly router = inject(Router);
 
   accountKey = '';
+  selectedModule = 'ALL';
   status: SubscriptionStatus | null = null;
   loading = false;
   error = '';
@@ -162,8 +182,24 @@ export class SubscriptionComponent implements OnInit {
     this.route.queryParamMap.subscribe(params => {
       this.lockedRedirect = params.get('locked') === '1';
       this.redirectUrl = params.get('redirect') || '';
+      const mod = params.get('module');
+      if (mod) this.selectedModule = mod.toUpperCase();
     });
     this.loadStatus();
+  }
+
+  selectModule(code: string): void {
+    this.selectedModule = code;
+    this.loadStatus();
+  }
+
+  isModuleActive(code: string): boolean {
+    const unlocked = this.status?.unlockedModules ?? [];
+    return unlocked.includes('ALL') || unlocked.includes(code);
+  }
+
+  isSelectedUnlocked(): boolean {
+    return this.isModuleActive(this.selectedModule);
   }
 
   continueToRedirect(): void {
@@ -202,7 +238,7 @@ export class SubscriptionComponent implements OnInit {
     if (!key) return;
     this.loading = true;
     this.error = '';
-    this.subService.refreshStatus(key).subscribe({
+    this.subService.refreshStatus(key, this.selectedModule).subscribe({
       next: s => {
         this.status = s;
         this.loading = false;
@@ -214,46 +250,19 @@ export class SubscriptionComponent implements OnInit {
     });
   }
 
-  activate(plan: SubscriptionPlan, sandbox: boolean): void {
-    const key = this.accountKey.trim();
-    if (!key) return;
-    const txId = sandbox ? `DEV-${plan.code}-${Date.now()}` : `WEB-LIVE-${plan.code}-${Date.now()}`;
-    this.loading = true;
-    this.error = '';
-    this.api
-      .activateSubscription({
-        accountKey: key,
-        planCode: plan.code,
-        provider: sandbox ? 'DEV_SANDBOX' : 'RAZORPAY',
-        transactionId: txId,
-        sandbox,
-      })
-      .subscribe({
-        next: s => {
-          this.status = s;
-          this.subService.setStatus(s);
-          this.loading = false;
-        },
-        error: err => {
-          this.loading = false;
-          this.error = err?.error?.message || 'Activation failed.';
-        },
-      });
-  }
-
   payWithRazorpay(plan: SubscriptionPlan): void {
     const key = this.accountKey.trim();
     if (!key) return;
     if (this.status && this.status.razorpayConfigured === false) {
       this.error = this.isHi
-        ? 'Razorpay अभी सर्वर पर कॉन्फ़िगर नहीं है (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET सेट करें), या ऊपर Dev Test बटन से टेस्ट करें।'
-        : 'Razorpay is not configured on the server yet (set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET), or use Dev Test above.';
+        ? 'Razorpay अभी सर्वर पर कॉन्फ़िगर नहीं है (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET सेट करें)।'
+        : 'Razorpay is not configured on the server yet (set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET).';
       return;
     }
 
     this.loading = true;
     this.error = '';
-    this.api.createRazorpayOrder(key, plan.code).subscribe({
+    this.api.createRazorpayOrder(key, plan.code, this.selectedModule).subscribe({
       next: async order => {
         try {
           const RazorpayCtor = await this.loadRazorpayCheckout();
@@ -275,6 +284,7 @@ export class SubscriptionComponent implements OnInit {
               this.api
                 .verifyRazorpayPayment({
                   accountKey: key,
+                  moduleCode: this.selectedModule,
                   planCode: plan.code,
                   razorpayOrderId: resp.razorpay_order_id,
                   razorpayPaymentId: resp.razorpay_payment_id,
@@ -327,11 +337,8 @@ export class SubscriptionComponent implements OnInit {
       script.src = 'https://checkout.razorpay.com/v1/checkout.js';
       script.async = true;
       script.onload = () => {
-        if (win.Razorpay) {
-          resolve(win.Razorpay);
-        } else {
-          reject(new Error('Razorpay SDK failed to initialize.'));
-        }
+        if (win.Razorpay) resolve(win.Razorpay);
+        else reject(new Error('Razorpay SDK failed to initialize.'));
       };
       script.onerror = () => reject(new Error('Failed to load Razorpay Checkout script.'));
       document.body.appendChild(script);
@@ -342,7 +349,7 @@ export class SubscriptionComponent implements OnInit {
     const key = this.accountKey.trim();
     if (!key) return;
     this.loading = true;
-    this.api.cancelSubscription(key).subscribe({
+    this.api.cancelSubscription(key, this.selectedModule).subscribe({
       next: s => {
         this.status = s;
         this.subService.setStatus(s);

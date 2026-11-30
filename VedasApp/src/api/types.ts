@@ -407,7 +407,7 @@ export interface DevotionalItem {
 }
 
 export interface SubscriptionPlan {
-  code: 'MONTHLY' | 'YEARLY' | 'LIFETIME';
+  code: string;
   titleEn: string;
   titleHi: string;
   priceDisplay: string;
@@ -417,8 +417,15 @@ export interface SubscriptionPlan {
   amountPaise?: number;
 }
 
+export interface SubscriptionModuleInfo {
+  code: string;
+  titleEn: string;
+  titleHi: string;
+}
+
 export interface SubscriptionStatus {
   accountKey: string;
+  moduleCode?: string;
   active: boolean;
   planCode: string;
   status: string;
@@ -427,7 +434,9 @@ export interface SubscriptionStatus {
   devTestingEnabled: boolean;
   razorpayConfigured?: boolean;
   expiresAt: string | null;
+  unlockedModules?: string[];
   plans: SubscriptionPlan[];
+  modules?: SubscriptionModuleInfo[];
 }
 
 export interface KundliRequest {

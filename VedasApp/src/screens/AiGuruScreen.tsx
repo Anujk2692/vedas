@@ -47,7 +47,7 @@ type HistoryItem = {
 };
 
 export function AiGuruScreen() {
-  useRequireSubscription('AI Guru (Kundli + Numerology)');
+  useRequireSubscription('AI Guru (Kundli + Numerology)', {moduleCode: 'AI_GURU'});
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {language} = useLanguage();
   const [question, setQuestion] = useState('');

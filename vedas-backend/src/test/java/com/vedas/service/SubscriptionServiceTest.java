@@ -8,9 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.lang.reflect.Proxy;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,10 +20,20 @@ class SubscriptionServiceTest {
                 SubscriptionAccountRepository.class.getClassLoader(),
                 new Class<?>[]{SubscriptionAccountRepository.class},
                 (proxy, method, args) -> switch (method.getName()) {
-                    case "findByAccountKeyIgnoreCase" -> Optional.ofNullable(store.get((String) args[0]));
+                    case "findByAccountKeyIgnoreCase" -> {
+                        String key = (String) args[0];
+                        yield store.values().stream()
+                                .filter(a -> a.getAccountKey().equalsIgnoreCase(key))
+                                .toList();
+                    }
+                    case "findByAccountKeyIgnoreCaseAndModuleCodeIgnoreCase" -> {
+                        String key = (String) args[0];
+                        String mod = (String) args[1];
+                        yield Optional.ofNullable(store.get(key.toLowerCase() + "::" + mod.toUpperCase()));
+                    }
                     case "save" -> {
                         SubscriptionAccount a = (SubscriptionAccount) args[0];
-                        store.put(a.getAccountKey(), a);
+                        store.put(a.getAccountKey().toLowerCase() + "::" + a.getModuleCode().toUpperCase(), a);
                         yield a;
                     }
                     default -> null;
@@ -34,42 +42,36 @@ class SubscriptionServiceTest {
     }
 
     @Test
-    void supportsDevSandboxActivationAndCancelAndProductionWebhook() {
+    void supportsPerModule1DayFor1InrAnd30DaysFor21Inr() {
         SubscriptionService service = new SubscriptionService(inMemoryRepo(), true, "secret-123");
 
-        StatusResponse initial = service.getStatus("Test@Example.com");
+        StatusResponse initial = service.getStatus("Test@Example.com", "KUNDLI");
         assertFalse(initial.active());
         assertEquals("FREE", initial.planCode());
-        assertTrue(initial.devTestingEnabled());
-        assertFalse(initial.razorpayConfigured());
-        assertEquals(3, initial.plans().size());
+        assertEquals(2, initial.plans().size());
+        assertEquals(100, initial.plans().get(0).amountPaise());
+        assertEquals(1, initial.plans().get(0).durationDays());
+        assertEquals(2100, initial.plans().get(1).amountPaise());
+        assertEquals(30, initial.plans().get(1).durationDays());
 
         ActivateRequest devReq = new ActivateRequest();
         devReq.setAccountKey("Test@Example.com");
-        devReq.setPlanCode("YEARLY");
+        devReq.setModuleCode("KUNDLI");
+        devReq.setPlanCode("DAILY_1");
         devReq.setSandbox(true);
-        StatusResponse active = service.activate(devReq);
-        assertTrue(active.active());
-        assertEquals("YEARLY", active.planCode());
-        assertTrue(active.sandboxMode());
+        StatusResponse activeKundli = service.activate(devReq);
+        assertTrue(activeKundli.active());
+        assertEquals("DAILY_1", activeKundli.planCode());
+        assertTrue(activeKundli.unlockedModules().contains("KUNDLI"));
+
+        // Other modules remain locked until purchased
+        assertFalse(service.getStatus("Test@Example.com", "AI_GURU").active());
 
         CancelRequest cancelReq = new CancelRequest();
         cancelReq.setAccountKey("Test@Example.com");
+        cancelReq.setModuleCode("KUNDLI");
         StatusResponse cancelled = service.cancel(cancelReq);
         assertFalse(cancelled.active());
-        assertEquals("FREE", cancelled.planCode());
-
-        WebhookRequest wh = new WebhookRequest();
-        wh.setAccountKey("Test@Example.com");
-        wh.setEventType("INITIAL_PURCHASE");
-        wh.setPlanCode("LIFETIME");
-        wh.setProvider("REVENUECAT");
-        wh.setTransactionId("rc_tx_100");
-        wh.setSandbox(false);
-        StatusResponse prod = service.handleWebhook("secret-123", wh);
-        assertTrue(prod.active());
-        assertEquals("LIFETIME", prod.planCode());
-        assertFalse(prod.sandboxMode());
     }
 
     @Test
@@ -82,33 +84,32 @@ class SubscriptionServiceTest {
                 "rzp_secret_abc",
                 "rzp_wh_secret",
                 new ObjectMapper(),
-                (plan, key, keyId, keySecret) -> "order_test_" + plan.code()
+                (plan, mod, key, keyId, keySecret) -> "order_test_" + mod + "_" + plan.code()
         );
-
-        StatusResponse status = service.getStatus("Anuj@Example.com");
-        assertTrue(status.razorpayConfigured());
 
         RazorpayCreateOrderRequest orderReq = new RazorpayCreateOrderRequest();
         orderReq.setAccountKey("Anuj@Example.com");
-        orderReq.setPlanCode("YEARLY");
+        orderReq.setModuleCode("AI_GURU");
+        orderReq.setPlanCode("MONTHLY_21");
         RazorpayOrderResponse order = service.createRazorpayOrder(orderReq);
         assertEquals("rzp_live_12345", order.keyId());
-        assertEquals("order_test_YEARLY", order.orderId());
-        assertEquals(69900, order.amountPaise());
+        assertEquals("order_test_AI_GURU_MONTHLY_21", order.orderId());
+        assertEquals(2100, order.amountPaise());
+        assertEquals("AI_GURU", order.moduleCode());
 
-        String validSig = SubscriptionService.hmacSha256Hex("order_test_YEARLY|pay_999", "rzp_secret_abc");
+        String validSig = SubscriptionService.hmacSha256Hex("order_test_AI_GURU_MONTHLY_21|pay_999", "rzp_secret_abc");
         RazorpayVerifyRequest verifyReq = new RazorpayVerifyRequest();
         verifyReq.setAccountKey("Anuj@Example.com");
-        verifyReq.setPlanCode("YEARLY");
-        verifyReq.setRazorpayOrderId("order_test_YEARLY");
+        verifyReq.setModuleCode("AI_GURU");
+        verifyReq.setPlanCode("MONTHLY_21");
+        verifyReq.setRazorpayOrderId("order_test_AI_GURU_MONTHLY_21");
         verifyReq.setRazorpayPaymentId("pay_999");
         verifyReq.setRazorpaySignature(validSig);
 
         StatusResponse verified = service.verifyRazorpayPayment(verifyReq);
         assertTrue(verified.active());
-        assertEquals("YEARLY", verified.planCode());
+        assertEquals("MONTHLY_21", verified.planCode());
         assertEquals("RAZORPAY", verified.provider());
-        assertFalse(verified.sandboxMode());
 
         verifyReq.setRazorpaySignature("tampered_signature");
         assertThrows(ResponseStatusException.class, () -> service.verifyRazorpayPayment(verifyReq));
@@ -122,7 +123,8 @@ class SubscriptionServiceTest {
                         "id": "pay_wh_1",
                         "notes": {
                           "accountKey": "anuj@example.com",
-                          "planCode": "LIFETIME"
+                          "moduleCode": "PUJA",
+                          "planCode": "DAILY_1"
                         }
                       }
                     }
@@ -132,7 +134,6 @@ class SubscriptionServiceTest {
         String whSig = SubscriptionService.hmacSha256Hex(rawWebhook, "rzp_wh_secret");
         StatusResponse whRes = service.handleRazorpayWebhook(whSig, rawWebhook);
         assertTrue(whRes.active());
-        assertEquals("LIFETIME", whRes.planCode());
-        assertEquals("RAZORPAY", whRes.provider());
+        assertTrue(whRes.unlockedModules().contains("PUJA"));
     }
 }

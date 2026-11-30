@@ -28,7 +28,7 @@ const LANGUAGES = [
 ];
 
 export function ChildNameScreen() {
-  useRequireSubscription('Child Name Studio');
+  useRequireSubscription('Child Name Studio', {moduleCode: 'CHILD_NAMES'});
   const {language: appLang} = useLanguage();
   const isHi = appLang === 'hi' || appLang === 'sa';
   const [fatherName, setFatherName] = useState('');

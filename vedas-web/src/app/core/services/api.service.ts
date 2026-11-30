@@ -173,12 +173,15 @@ export class ApiService {
     return this.http.get<DevotionalItem>(this.withLang(lang, `/bhajans/${slug}`));
   }
 
-  getSubscriptionStatus(accountKey: string): Observable<SubscriptionStatus> {
-    return this.http.get<SubscriptionStatus>(`${this.base}/subscription/status`, { params: { accountKey } });
+  getSubscriptionStatus(accountKey: string, moduleCode?: string): Observable<SubscriptionStatus> {
+    let params = new HttpParams().set('accountKey', accountKey);
+    if (moduleCode) params = params.set('moduleCode', moduleCode);
+    return this.http.get<SubscriptionStatus>(`${this.base}/subscription/status`, { params });
   }
 
   activateSubscription(payload: {
     accountKey: string;
+    moduleCode?: string;
     planCode: string;
     provider?: string;
     transactionId?: string;
@@ -187,19 +190,21 @@ export class ApiService {
     return this.http.post<SubscriptionStatus>(`${this.base}/subscription/activate`, payload);
   }
 
-  cancelSubscription(accountKey: string): Observable<SubscriptionStatus> {
-    return this.http.post<SubscriptionStatus>(`${this.base}/subscription/cancel`, { accountKey });
+  cancelSubscription(accountKey: string, moduleCode?: string): Observable<SubscriptionStatus> {
+    return this.http.post<SubscriptionStatus>(`${this.base}/subscription/cancel`, { accountKey, moduleCode });
   }
 
-  createRazorpayOrder(accountKey: string, planCode: string): Observable<RazorpayOrderResponse> {
+  createRazorpayOrder(accountKey: string, planCode: string, moduleCode?: string): Observable<RazorpayOrderResponse> {
     return this.http.post<RazorpayOrderResponse>(`${this.base}/subscription/razorpay/create-order`, {
       accountKey,
+      moduleCode: moduleCode || 'ALL',
       planCode,
     });
   }
 
   verifyRazorpayPayment(payload: {
     accountKey: string;
+    moduleCode?: string;
     planCode: string;
     razorpayOrderId: string;
     razorpayPaymentId: string;

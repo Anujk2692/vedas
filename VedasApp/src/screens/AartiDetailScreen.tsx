@@ -80,7 +80,7 @@ function AartiLineCard({
 }
 
 export function AartiDetailScreen() {
-  useRequireSubscription('Aarti Audio & PDF');
+  useRequireSubscription('Aarti Audio & PDF', {moduleCode: 'AARTI'});
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'AartiDetail'>>();
   const {language} = useLanguage();

@@ -21,7 +21,9 @@ import {onSpeechFinish, speakDevotionalText, stopSpeech} from '../utils/speech';
 export function DevotionalScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'Devotional'>>();
   const mode = route.params?.mode ?? 'chalisas';
-  useRequireSubscription(mode === 'chalisas' ? '47 Chalisas with Audio' : '59 Bhajans with Audio');
+  useRequireSubscription(mode === 'chalisas' ? '47 Chalisas with Audio' : '59 Bhajans with Audio', {
+    moduleCode: 'CHALISA_BHAJAN',
+  });
   const {language} = useLanguage();
   const isHi = language === 'hi' || language === 'sa';
 

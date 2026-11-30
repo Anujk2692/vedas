@@ -22,26 +22,36 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Base64;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class SubscriptionService {
 
     @FunctionalInterface
     interface RazorpayOrderCreator {
-        String createOrder(PlanInfo plan, String accountKey, String keyId, String keySecret);
+        String createOrder(PlanInfo plan, String moduleCode, String accountKey, String keyId, String keySecret);
     }
 
     private static final List<PlanInfo> PLANS = List.of(
-            new PlanInfo("MONTHLY", "Sanatan Plus Monthly", "सनातन प्लस मासिक", "₹99 / month",
-                    "All scriptures, AI Guru Jyotish, Aarti/Chalisa/Bhajan & Yoga", "संपूर्ण ग्रंथ, AI गुरु ज्योतिष, आरती/चालीसा/भजन व योग", 30, 9900),
-            new PlanInfo("YEARLY", "Sanatan Plus Yearly (Best Value)", "सनातन प्लस वार्षिक (सर्वोत्तम)", "₹699 / year",
-                    "Save 41% — one subscription for Web, iOS & Android", "41% बचत — Web, iOS व Android के लिए एक सदस्यता", 365, 69900),
-            new PlanInfo("LIFETIME", "Sanatan Plus Lifetime", "सनातन प्लस आजीवन", "₹1,499 one-time",
-                    "Permanent access across all devices", "सभी डिवाइस पर आजीवन अनलॉक", 36500, 149900)
+            new PlanInfo("DAILY_1", "1-Day Module Pass", "१ दिन का मॉड्यूल पास", "₹1 / 1 day",
+                    "Unlock selected module for 24 hours across Web, iOS & Android",
+                    "चुने गए मॉड्यूल को 24 घंटे के लिए Web, iOS व Android पर अनलॉक करें", 1, 100),
+            new PlanInfo("MONTHLY_21", "30-Day Module Pass", "३० दिन का मॉड्यूल पास", "₹21 / 30 days",
+                    "Unlock selected module for 30 days across Web, iOS & Android",
+                    "चुने गए मॉड्यूल को 30 दिन के लिए Web, iOS व Android पर अनलॉक करें", 30, 2100)
+    );
+
+    private static final List<ModuleInfo> MODULES = List.of(
+            new ModuleInfo("AI_GURU", "AI Guru (Jyotish + Numerology)", "AI गुरु (ज्योतिष + अंक ज्योतिष)"),
+            new ModuleInfo("KUNDLI", "Astronomical Kundli & 36-Guna Milan", "पूर्ण कुंडली व 36-गुण मिलान"),
+            new ModuleInfo("AARTI", "48 Aartis with Audio", "48 आरती संग्रह व ऑडियो"),
+            new ModuleInfo("CHALISA_BHAJAN", "47 Chalisas & 59 Bhajans", "47 चालीसा व 59 भजन"),
+            new ModuleInfo("YOGA", "24 Yoga Asanas + Videos", "24 योग आसन व वीडियो"),
+            new ModuleInfo("CHILD_NAMES", "Child Name Studio", "नामकरण स्टूडियो"),
+            new ModuleInfo("PUJA", "Temple Puja & Audio", "मंदिर पूजा व ऑडियो"),
+            new ModuleInfo("LIVE_CONSULT", "Live Astrologer Consult", "लाइव ज्योतिष परामर्श"),
+            new ModuleInfo("OFFLINE_CACHE", "Offline Cache", "ऑफ़लाइन कैश"),
+            new ModuleInfo("ALL", "All Modules Bundle", "सभी मॉड्यूल (ऑल-इन-वन)")
     );
 
     private final SubscriptionAccountRepository repository;
@@ -92,22 +102,66 @@ public class SubscriptionService {
     }
 
     public StatusResponse getStatus(String rawKey) {
+        return getStatus(rawKey, null);
+    }
+
+    public StatusResponse getStatus(String rawKey, String rawModule) {
         String key = normalizeKey(rawKey);
-        SubscriptionAccount account = repository.findByAccountKeyIgnoreCase(key).orElse(null);
-        if (account == null) {
-            return new StatusResponse(key, false, "FREE", "INACTIVE", "NONE", false, devTestingEnabled, isRazorpayConfigured(), null, PLANS);
+        String targetModule = normalizeModule(rawModule);
+        List<SubscriptionAccount> all = repository.findByAccountKeyIgnoreCase(key);
+
+        List<String> unlocked = new ArrayList<>();
+        SubscriptionAccount matched = null;
+
+        for (SubscriptionAccount acc : all) {
+            boolean active = isCurrentlyActive(acc);
+            if (!active && "ACTIVE".equals(acc.getStatus())) {
+                acc.setStatus("EXPIRED");
+                acc.setUpdatedAt(Instant.now());
+                repository.save(acc);
+            }
+            if (active) {
+                unlocked.add(acc.getModuleCode());
+            }
+            if (acc.getModuleCode().equalsIgnoreCase(targetModule)) {
+                matched = acc;
+            }
         }
-        boolean active = isCurrentlyActive(account);
-        if (!active && "ACTIVE".equals(account.getStatus())) {
-            account.setStatus("EXPIRED");
-            account.setUpdatedAt(Instant.now());
-            repository.save(account);
+
+        if (matched == null) {
+            matched = all.stream().filter(this::isCurrentlyActive).findFirst().orElse(null);
         }
-        return toStatus(account, active);
+
+        boolean hasAll = unlocked.contains("ALL");
+        boolean isTargetActive = rawModule != null && !rawModule.isBlank()
+                ? (hasAll || unlocked.contains(targetModule))
+                : !unlocked.isEmpty();
+
+        if (matched == null) {
+            return new StatusResponse(key, targetModule, false, "FREE", "INACTIVE", "NONE", false,
+                    devTestingEnabled, isRazorpayConfigured(), null, unlocked, PLANS, MODULES);
+        }
+
+        return new StatusResponse(
+                key,
+                targetModule,
+                isTargetActive,
+                isTargetActive ? matched.getPlanCode() : "FREE",
+                isTargetActive ? "ACTIVE" : matched.getStatus(),
+                matched.getProvider(),
+                matched.isSandboxMode(),
+                devTestingEnabled,
+                isRazorpayConfigured(),
+                matched.getExpiresAt() != null ? matched.getExpiresAt().toString() : null,
+                unlocked,
+                PLANS,
+                MODULES
+        );
     }
 
     public StatusResponse activate(ActivateRequest req) {
         String key = normalizeKey(req.getAccountKey());
+        String moduleCode = normalizeModule(req.getModuleCode());
         PlanInfo plan = requirePlan(req.getPlanCode());
 
         boolean isSandbox = req.isSandbox() || "DEV_SANDBOX".equalsIgnoreCase(req.getProvider());
@@ -118,8 +172,11 @@ public class SubscriptionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Production activation requires a verified transactionId");
         }
 
-        SubscriptionAccount account = repository.findByAccountKeyIgnoreCase(key).orElseGet(SubscriptionAccount::new);
+        SubscriptionAccount account = repository
+                .findByAccountKeyIgnoreCaseAndModuleCodeIgnoreCase(key, moduleCode)
+                .orElseGet(SubscriptionAccount::new);
         account.setAccountKey(key);
+        account.setModuleCode(moduleCode);
         account.setPlanCode(plan.code());
         account.setStatus("ACTIVE");
         account.setProvider(req.getProvider() != null && !req.getProvider().isBlank()
@@ -132,21 +189,26 @@ public class SubscriptionService {
         account.setExpiresAt(now.plus(plan.durationDays(), ChronoUnit.DAYS));
         account.setUpdatedAt(now);
         repository.save(account);
-        return toStatus(account, true);
+        return getStatus(key, moduleCode);
     }
 
     public StatusResponse cancel(CancelRequest req) {
         String key = normalizeKey(req.getAccountKey());
-        SubscriptionAccount account = repository.findByAccountKeyIgnoreCase(key).orElse(null);
-        if (account == null) {
-            return new StatusResponse(key, false, "FREE", "INACTIVE", "NONE", false, devTestingEnabled, isRazorpayConfigured(), null, PLANS);
+        String moduleCode = req.getModuleCode() != null && !req.getModuleCode().isBlank()
+                ? normalizeModule(req.getModuleCode())
+                : null;
+        List<SubscriptionAccount> accounts = moduleCode != null
+                ? repository.findByAccountKeyIgnoreCaseAndModuleCodeIgnoreCase(key, moduleCode).map(List::of).orElse(List.of())
+                : repository.findByAccountKeyIgnoreCase(key);
+
+        for (SubscriptionAccount account : accounts) {
+            account.setPlanCode("FREE");
+            account.setStatus("CANCELLED");
+            account.setExpiresAt(Instant.now());
+            account.setUpdatedAt(Instant.now());
+            repository.save(account);
         }
-        account.setPlanCode("FREE");
-        account.setStatus("CANCELLED");
-        account.setExpiresAt(Instant.now());
-        account.setUpdatedAt(Instant.now());
-        repository.save(account);
-        return toStatus(account, false);
+        return getStatus(key, moduleCode);
     }
 
     public StatusResponse handleWebhook(String secretHeader, WebhookRequest req) {
@@ -157,11 +219,13 @@ public class SubscriptionService {
         if ("CANCELLATION".equals(evt) || "EXPIRATION".equals(evt)) {
             CancelRequest cancel = new CancelRequest();
             cancel.setAccountKey(req.getAccountKey());
+            cancel.setModuleCode(req.getModuleCode());
             return cancel(cancel);
         }
         ActivateRequest act = new ActivateRequest();
         act.setAccountKey(req.getAccountKey());
-        act.setPlanCode(req.getPlanCode() != null && !req.getPlanCode().isBlank() ? req.getPlanCode() : "MONTHLY");
+        act.setModuleCode(req.getModuleCode());
+        act.setPlanCode(req.getPlanCode() != null && !req.getPlanCode().isBlank() ? req.getPlanCode() : "MONTHLY_21");
         act.setProvider(req.getProvider() != null && !req.getProvider().isBlank() ? req.getProvider() : "REVENUECAT");
         act.setTransactionId(req.getTransactionId() != null && !req.getTransactionId().isBlank()
                 ? req.getTransactionId() : "WH-" + System.currentTimeMillis());
@@ -176,18 +240,20 @@ public class SubscriptionService {
                     "Razorpay is not configured on the server. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET environment variables.");
         }
         String key = normalizeKey(req.getAccountKey());
+        String moduleCode = normalizeModule(req.getModuleCode());
         PlanInfo plan = requirePlan(req.getPlanCode());
         if (plan.amountPaise() < 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Minimum Razorpay order amount is 100 paise");
         }
-        String orderId = razorpayOrderCreator.createOrder(plan, key, razorpayKeyId, razorpayKeySecret);
+        String orderId = razorpayOrderCreator.createOrder(plan, moduleCode, key, razorpayKeyId, razorpayKeySecret);
         return new RazorpayOrderResponse(
                 razorpayKeyId,
                 orderId,
                 plan.amountPaise(),
                 "INR",
                 plan.code(),
-                plan.titleEn(),
+                moduleCode,
+                plan.titleEn() + " (" + moduleCode + ")",
                 key
         );
     }
@@ -203,6 +269,7 @@ public class SubscriptionService {
         }
         ActivateRequest act = new ActivateRequest();
         act.setAccountKey(req.getAccountKey());
+        act.setModuleCode(req.getModuleCode());
         act.setPlanCode(req.getPlanCode());
         act.setProvider("RAZORPAY");
         act.setTransactionId(req.getRazorpayPaymentId().trim());
@@ -237,18 +304,21 @@ public class SubscriptionService {
             if (accountKey.isBlank()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing accountKey in Razorpay webhook notes");
             }
+            String moduleCode = notes.path("moduleCode").asText("ALL");
 
             if ("refund.processed".equalsIgnoreCase(event) || "payment.failed".equalsIgnoreCase(event)) {
                 CancelRequest cancel = new CancelRequest();
                 cancel.setAccountKey(accountKey);
+                cancel.setModuleCode(moduleCode);
                 return cancel(cancel);
             }
 
-            String planCode = notes.path("planCode").asText("MONTHLY");
+            String planCode = notes.path("planCode").asText("MONTHLY_21");
             String paymentId = paymentEntity.path("id").asText("RZP-WH-" + System.currentTimeMillis());
 
             ActivateRequest act = new ActivateRequest();
             act.setAccountKey(accountKey);
+            act.setModuleCode(moduleCode);
             act.setPlanCode(planCode);
             act.setProvider("RAZORPAY");
             act.setTransactionId(paymentId);
@@ -261,15 +331,16 @@ public class SubscriptionService {
         }
     }
 
-    private String createOrderViaHttp(PlanInfo plan, String accountKey, String keyId, String keySecret) {
+    private String createOrderViaHttp(PlanInfo plan, String moduleCode, String accountKey, String keyId, String keySecret) {
         try {
             String auth = Base64.getEncoder().encodeToString((keyId + ":" + keySecret).getBytes(StandardCharsets.UTF_8));
             Map<String, Object> body = Map.of(
                     "amount", plan.amountPaise(),
                     "currency", "INR",
-                    "receipt", "sanatan_" + plan.code().toLowerCase(Locale.ROOT) + "_" + System.currentTimeMillis(),
+                    "receipt", "sanatan_" + moduleCode.toLowerCase(Locale.ROOT) + "_" + System.currentTimeMillis(),
                     "notes", Map.of(
                             "accountKey", accountKey,
+                            "moduleCode", moduleCode,
                             "planCode", plan.code()
                     )
             );
@@ -318,9 +389,7 @@ public class SubscriptionService {
     }
 
     private static boolean constantTimeEquals(String a, String b) {
-        if (a == null || b == null) {
-            return false;
-        }
+        if (a == null || b == null) return false;
         return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -329,11 +398,14 @@ public class SubscriptionService {
     }
 
     private PlanInfo requirePlan(String rawPlanCode) {
-        String planCode = rawPlanCode.trim().toUpperCase(Locale.ROOT);
+        String code = rawPlanCode.trim().toUpperCase(Locale.ROOT);
+        if ("DAILY".equals(code)) code = "DAILY_1";
+        if ("MONTHLY".equals(code)) code = "MONTHLY_21";
+        final String resolved = code;
         return PLANS.stream()
-                .filter(p -> p.code().equals(planCode))
+                .filter(p -> p.code().equals(resolved))
                 .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported planCode: " + planCode));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported planCode: " + resolved));
     }
 
     private boolean isCurrentlyActive(SubscriptionAccount account) {
@@ -343,26 +415,18 @@ public class SubscriptionService {
         return account.getExpiresAt() == null || account.getExpiresAt().isAfter(Instant.now());
     }
 
-    private StatusResponse toStatus(SubscriptionAccount a, boolean active) {
-        return new StatusResponse(
-                a.getAccountKey(),
-                active,
-                active ? a.getPlanCode() : "FREE",
-                a.getStatus(),
-                a.getProvider(),
-                a.isSandboxMode(),
-                devTestingEnabled,
-                isRazorpayConfigured(),
-                a.getExpiresAt() != null ? a.getExpiresAt().toString() : null,
-                PLANS
-        );
-    }
-
     private String normalizeKey(String rawKey) {
         if (rawKey == null || rawKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "accountKey is required");
         }
         return rawKey.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String normalizeModule(String rawModule) {
+        if (rawModule == null || rawModule.isBlank()) {
+            return "ALL";
+        }
+        return rawModule.trim().toUpperCase(Locale.ROOT);
     }
 
     private static String trimSafe(String val) {
