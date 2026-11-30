@@ -9,9 +9,11 @@ import com.vedas.repository.VedaRepository;
 import com.vedas.repository.VerseRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -67,6 +69,7 @@ public class ScriptureImportController {
     }
 
     @PostMapping("/{slug}/import")
+    @Transactional
     public BookImportResponse importBook(
             @PathVariable String slug,
             @RequestHeader(value = "X-Webhook-Secret", required = false) String secret,
@@ -99,9 +102,14 @@ public class ScriptureImportController {
                 chCount++;
 
                 if (chItem.verses() != null) {
+                    List<Verse> existing = verseRepository.findByChapterIdOrderByNumberAsc(ch.getId());
+                    java.util.Map<Integer, Verse> byNum = new java.util.HashMap<>();
+                    for (Verse ev : existing) {
+                        byNum.put(ev.getNumber(), ev);
+                    }
+                    List<Verse> batch = new ArrayList<>(chItem.verses().size());
                     for (VerseImportItem vItem : chItem.verses()) {
-                        Verse v = verseRepository.findByChapterIdAndNumber(ch.getId(), vItem.number())
-                                .orElseGet(Verse::new);
+                        Verse v = byNum.getOrDefault(vItem.number(), new Verse());
                         v.setVedaId(veda.getId());
                         v.setChapterId(ch.getId());
                         v.setNumber(vItem.number());
@@ -115,9 +123,10 @@ public class ScriptureImportController {
                                 new LocalizedText("en", nonBlank(vItem.commentaryEn(), "")),
                                 new LocalizedText("hi", nonBlank(vItem.commentaryHi(), ""))
                         ));
-                        verseRepository.save(v);
+                        batch.add(v);
                         vCount++;
                     }
+                    verseRepository.saveAll(batch);
                 }
             }
         }
