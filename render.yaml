@@ -42,11 +42,11 @@ services:
       - key: MIGRATE_MONGO
         value: "false"
       - key: VEDAS_DOMAIN
-        value: cosmoshub.in
+        value: sanatan.cosmoshub.in
       - key: VEDAS_MAIL_FROM
         value: allservice@cosmoshub.in
       - key: VEDAS_MEDIA_BASE_URL
-        value: https://cosmoshub.in/api/media
+        value: https://sanatan.cosmoshub.in/api/media
       - key: VEDAS_SUBSCRIPTION_DEV_TESTING_ENABLED
         value: "false"
       - key: VEDAS_CORS_ALLOWED_ORIGINS

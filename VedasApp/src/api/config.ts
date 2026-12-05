@@ -4,8 +4,11 @@ import {clearAllApiCache} from './cache';
 
 const API_HOST_KEY = '@vedas_api_host';
 
-/** Live backend — https://cosmoshub.in/api */
-export const PRODUCTION_API_HOST = 'cosmoshub.in';
+/** Live Production backend — https://sanatan.cosmoshub.in/api */
+export const PRODUCTION_API_HOST = 'sanatan.cosmoshub.in';
+
+/** UAT backend — https://vedas-api-uat.onrender.com/api */
+export const UAT_API_HOST = 'vedas-api-uat.onrender.com';
 
 // Your Mac's LAN IP — physical iPhone local dev
 export const DEV_MACHINE_IP = '192.168.0.111';

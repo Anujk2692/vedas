@@ -1,5 +1,5 @@
 export const environment = {
   production: false,
-  apiBaseUrl: 'https://cosmoshub.in/api',
+  apiBaseUrl: 'https://vedas-api-uat.onrender.com/api',
   appName: 'Sanatan Gyan',
 };

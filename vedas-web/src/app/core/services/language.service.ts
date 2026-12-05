@@ -21,7 +21,7 @@ const UI_STRINGS = {
     },
     footer: {
       tagline: '🕉 Sanatan Gyan — Vedas · Gita · Itihasa · Upanishads',
-      sub: 'Website: cosmoshub.in',
+      sub: 'Website: sanatan.cosmoshub.in',
       contactLabel: 'Support:',
       contactEmail: 'allservice@cosmoshub.in',
     },
@@ -81,7 +81,7 @@ const UI_STRINGS = {
     },
     footer: {
       tagline: '🕉 सनातन ज्ञान — वेद · गीता · इतिहास · उपनिषद',
-      sub: 'वेबसाइट: cosmoshub.in',
+      sub: 'वेबसाइट: sanatan.cosmoshub.in',
       contactLabel: 'संपर्क:',
       contactEmail: 'allservice@cosmoshub.in',
     },
