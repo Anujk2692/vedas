@@ -21,7 +21,9 @@ const UI_STRINGS = {
     },
     footer: {
       tagline: '🕉 Sanatan Gyan — Vedas · Gita · Itihasa · Upanishads',
-      sub: 'Website & API: vedas-oax2.onrender.com',
+      sub: 'Website: cosmoshub.in',
+      contactLabel: 'Support:',
+      contactEmail: 'allservice@cosmoshub.in',
     },
     home: {
       eyebrow: 'Namaste',
@@ -79,7 +81,9 @@ const UI_STRINGS = {
     },
     footer: {
       tagline: '🕉 सनातन ज्ञान — वेद · गीता · इतिहास · उपनिषद',
-      sub: 'वेबसाइट एवं API: vedas-oax2.onrender.com',
+      sub: 'वेबसाइट: cosmoshub.in',
+      contactLabel: 'संपर्क:',
+      contactEmail: 'allservice@cosmoshub.in',
     },
     home: {
       eyebrow: 'नमस्ते',

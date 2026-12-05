@@ -46,6 +46,10 @@
 <footer class="site-footer">
   <div class="container">
     <p>{{ langService.ui().footer.tagline }}</p>
-    <p class="muted">{{ langService.ui().footer.sub }} · © {{ year }}</p>
+    <p class="muted">
+      {{ langService.ui().footer.sub }} · {{ langService.ui().footer.contactLabel }}
+      <a href="mailto:{{ langService.ui().footer.contactEmail }}">{{ langService.ui().footer.contactEmail }}</a>
+      · © {{ year }}
+    </p>
   </div>
 </footer>

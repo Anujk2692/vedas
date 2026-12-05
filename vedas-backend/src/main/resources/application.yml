@@ -24,6 +24,9 @@ spring:
       max-request-size: 500MB
 
 vedas:
+  domain: ${VEDAS_DOMAIN:cosmoshub.in}
+  mail:
+    from: ${VEDAS_MAIL_FROM:allservice@cosmoshub.in}
   cors:
     allowed-origins: ${VEDAS_CORS_ALLOWED_ORIGINS:*}
   media:

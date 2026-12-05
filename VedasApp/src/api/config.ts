@@ -4,8 +4,8 @@ import {clearAllApiCache} from './cache';
 
 const API_HOST_KEY = '@vedas_api_host';
 
-/** Live Render backend — https://vedas-oax2.onrender.com/api */
-export const PRODUCTION_API_HOST = 'vedas-oax2.onrender.com';
+/** Live backend — https://cosmoshub.in/api */
+export const PRODUCTION_API_HOST = 'cosmoshub.in';
 
 // Your Mac's LAN IP — physical iPhone local dev
 export const DEV_MACHINE_IP = '192.168.0.111';
