@@ -9,11 +9,17 @@ databases:
     user: sanatan
     plan: free
     region: oregon
+  - name: sanatan-db-uat
+    databaseName: sanatan_db_uat
+    user: sanatan_uat
+    plan: free
+    region: oregon
 
 services:
   - type: web
     name: vedas-api
     runtime: docker
+    branch: main
     region: oregon
     plan: free
     dockerfilePath: ./Dockerfile
@@ -41,5 +47,43 @@ services:
         value: allservice@cosmoshub.in
       - key: VEDAS_MEDIA_BASE_URL
         value: https://cosmoshub.in/api/media
+      - key: VEDAS_SUBSCRIPTION_DEV_TESTING_ENABLED
+        value: "false"
+      - key: VEDAS_CORS_ALLOWED_ORIGINS
+        value: "*"
+
+  - type: web
+    name: vedas-api-uat
+    runtime: docker
+    branch: uat
+    region: oregon
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: JAVA_VERSION
+        value: "17"
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: sanatan-db-uat
+          property: connectionString
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: sanatan-db-uat
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: sanatan-db-uat
+          property: password
+      - key: MIGRATE_MONGO
+        value: "false"
+      - key: VEDAS_DOMAIN
+        value: vedas-api-uat.onrender.com
+      - key: VEDAS_MAIL_FROM
+        value: allservice@cosmoshub.in
+      - key: VEDAS_MEDIA_BASE_URL
+        value: https://vedas-api-uat.onrender.com/api/media
+      - key: VEDAS_SUBSCRIPTION_DEV_TESTING_ENABLED
+        value: "true"
       - key: VEDAS_CORS_ALLOWED_ORIGINS
         value: "*"
