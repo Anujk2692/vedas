@@ -104,9 +104,9 @@ public class DataSeeder {
             seedAtharvavedaVerses(verseRepository, atharvaveda.getId(), athChapter.getId());
             seedAtharvavedaMedia(mediaRepository, atharvaveda.getId(), athChapter.getId());
 
+            sanatanScriptureSync.syncAll();
             chapterCatalogSync.syncAll();
             aartiCatalogSync.syncAll();
-            sanatanScriptureSync.syncAll();
             sanatanKnowledgeSync.syncAll();
             updateAllVedaCounts(vedaRepository, chapterRepository, verseRepository);
     }
