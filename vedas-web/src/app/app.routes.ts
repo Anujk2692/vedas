@@ -31,7 +31,7 @@ export const routes: Routes = [
     path: '',
     component: ShellComponent,
     children: [
-      { path: '', component: HomeComponent },
+      { path: '', component: HomeComponent, canActivate: [authGuard] },
       { path: 'login', component: LoginComponent },
       { path: 'signup', component: LoginComponent },
       { path: 'scriptures', component: ScripturesComponent, canActivate: [authGuard] },

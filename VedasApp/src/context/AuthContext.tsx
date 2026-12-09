@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, {createContext, useCallback, useContext, useEffect, useState} from 'react';
+import {Linking} from 'react-native';
 import {api} from '../api/client';
 import {useSubscription} from './SubscriptionContext';
 
@@ -78,6 +79,31 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
     },
     [refreshStatus, setAccountKey],
   );
+
+  useEffect(() => {
+    const handleAuthUrl = (url: string | null) => {
+      if (!url || !url.startsWith('vedasapp://auth')) {
+        return;
+      }
+      const query = url.split('?')[1] ?? '';
+      const params = new URLSearchParams(query);
+      const sessionToken = params.get('sessionToken');
+      const accountKey = params.get('accountKey');
+      if (sessionToken && accountKey) {
+        persistUser({
+          sessionToken,
+          accountKey,
+          displayName: params.get('displayName') || accountKey,
+          verified: true,
+          authProvider: params.get('authProvider') || 'GOOGLE',
+        }).catch(() => {});
+      }
+    };
+
+    Linking.getInitialURL().then(handleAuthUrl).catch(() => {});
+    const sub = Linking.addEventListener('url', event => handleAuthUrl(event.url));
+    return () => sub.remove();
+  }, [persistUser]);
 
   const signup = useCallback(
     async (payload: {accountKey: string; displayName: string; password: string; phone?: string}) => {

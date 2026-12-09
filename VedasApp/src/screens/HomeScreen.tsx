@@ -147,7 +147,6 @@ export function HomeScreen() {
               <QuickActionChip icon="🗓️" label={language === 'hi' || language === 'sa' ? 'मुहूर्त' : 'Muhurat'} onPress={() => navigation.navigate('PanchangMuhurat')} />
               <QuickActionChip icon="🛕" label={language === 'hi' || language === 'sa' ? 'पूजा' : 'Puja'} onPress={() => navigation.navigate('PujaBooking')} />
               <QuickActionChip icon="🎙️" label={language === 'hi' || language === 'sa' ? 'परामर्श' : 'Consult'} onPress={() => navigation.navigate('LiveConsultation')} />
-              <QuickActionChip icon="👑" label={language === 'hi' || language === 'sa' ? 'प्लस' : 'Plus'} onPress={() => navigation.navigate('Subscription')} />
               <QuickActionChip icon="🪔" label={language === 'hi' || language === 'sa' ? 'आरती' : 'Aarti'} onPress={() => navigation.navigate('Aarti')} />
               <QuickActionChip
                 icon="📿"

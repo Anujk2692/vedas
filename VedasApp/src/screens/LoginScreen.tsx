@@ -55,7 +55,8 @@ export function LoginScreen() {
 
   const openWebGoogleSignIn = async () => {
     const base = (await getApiBaseUrl()).replace(/\/api\/?$/, '');
-    Linking.openURL(`${base}/login`).catch(() => {});
+    const appRedirect = encodeURIComponent('vedasapp://auth');
+    Linking.openURL(`${base}/login?appRedirect=${appRedirect}`).catch(() => {});
   };
 
   return (

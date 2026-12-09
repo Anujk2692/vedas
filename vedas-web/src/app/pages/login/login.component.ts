@@ -234,7 +234,8 @@ export class LoginComponent implements OnInit, AfterViewInit {
   accountKey = '';
   phone = '';
   password = '';
-  private redirectUrl = '/scriptures';
+  private redirectUrl = '/';
+  private appRedirect = '';
 
   get isHi(): boolean {
     return this.lang.lang() === 'hi';
@@ -249,8 +250,13 @@ export class LoginComponent implements OnInit, AfterViewInit {
     if (redir) {
       this.redirectUrl = redir;
     }
-    if (this.auth.isLoggedIn()) {
-      this.router.navigateByUrl(this.redirectUrl);
+    const appRedir = this.route.snapshot.queryParamMap.get('appRedirect');
+    if (appRedir && appRedir.startsWith('vedasapp://')) {
+      this.appRedirect = appRedir;
+    }
+    const existing = this.auth.user();
+    if (existing && this.auth.isLoggedIn()) {
+      this.finishLogin(existing);
       return;
     }
     this.auth.getConfig().subscribe({
@@ -300,13 +306,33 @@ export class LoginComponent implements OnInit, AfterViewInit {
       next: user => {
         this.busy.set(false);
         this.sub.refreshStatus(user.accountKey).subscribe({ error: () => {} });
-        this.router.navigateByUrl(this.redirectUrl);
+        this.finishLogin(user);
       },
       error: err => {
         this.busy.set(false);
         this.error.set(err?.error?.message || (this.isHi ? 'लॉगिन असफल रहा।' : 'Authentication failed.'));
       },
     });
+  }
+
+  private finishLogin(user: {
+    accountKey: string;
+    displayName: string;
+    sessionToken: string;
+    authProvider?: string;
+  }): void {
+    if (this.appRedirect) {
+      const sep = this.appRedirect.includes('?') ? '&' : '?';
+      const qs = new URLSearchParams({
+        sessionToken: user.sessionToken,
+        accountKey: user.accountKey,
+        displayName: user.displayName || user.accountKey,
+        authProvider: user.authProvider || 'LOCAL',
+      }).toString();
+      window.location.href = `${this.appRedirect}${sep}${qs}`;
+      return;
+    }
+    this.router.navigateByUrl(this.redirectUrl);
   }
 
   private initGoogleButton(clientId: string): void {
@@ -325,7 +351,7 @@ export class LoginComponent implements OnInit, AfterViewInit {
               next: user => {
                 this.busy.set(false);
                 this.sub.refreshStatus(user.accountKey).subscribe({ error: () => {} });
-                this.router.navigateByUrl(this.redirectUrl);
+                this.finishLogin(user);
               },
               error: err => {
                 this.busy.set(false);

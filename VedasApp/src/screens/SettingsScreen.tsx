@@ -24,6 +24,7 @@ import {LanguagePicker} from '../components/LanguagePicker';
 import {SanskritText} from '../components/SanskritText';
 import {AppLogo} from '../components/ui/AppLogo';
 import {useLanguage} from '../context/LanguageContext';
+import {useAuth} from '../context/AuthContext';
 import {useSubscription} from '../context/SubscriptionContext';
 import {
   useUserPreferences,
@@ -68,8 +69,8 @@ export function SettingsScreen() {
     >
   >();
   const {language, languages} = useLanguage();
-  const {isModuleUnlocked} = useSubscription();
-  const offlineUnlocked = isModuleUnlocked('OFFLINE_CACHE');
+  const {user, logout} = useAuth();
+  useSubscription();
   const {
     favorites,
     removeFavorite,
@@ -113,10 +114,6 @@ export function SettingsScreen() {
   };
 
   const clearCache = async () => {
-    if (!offlineUnlocked) {
-      navigation.navigate('Subscription', {lockedFeature: 'Offline Cache', moduleCode: 'OFFLINE_CACHE'});
-      return;
-    }
     await clearAllApiCache();
     setCacheCleared(true);
     setTimeout(() => setCacheCleared(false), 2000);
@@ -126,6 +123,19 @@ export function SettingsScreen() {
     <ScrollView
       style={[styles.container, {backgroundColor: themeColors.background}]}
       contentContainerStyle={styles.content}>
+      <SettingsSection title="Account">
+        <View style={styles.card}>
+          <Text style={styles.label}>👤 {user?.displayName || 'Signed In'}</Text>
+          <Text style={styles.hint}>
+            {user?.accountKey} · {user?.authProvider || 'LOCAL'} · All modules free
+          </Text>
+          <Pressable
+            style={({pressed}) => [styles.optionBtn, styles.optionBtnActive, {marginTop: 10, alignSelf: 'flex-start'}, pressed && styles.pressed]}
+            onPress={() => logout()}>
+            <Text style={[styles.optionBtnText, styles.optionBtnTextActive]}>Logout</Text>
+          </Pressable>
+        </View>
+      </SettingsSection>
       <SettingsSection title="Reading">
         <View style={styles.card}>
           <Text style={styles.label}>Text Size</Text>
@@ -202,12 +212,6 @@ export function SettingsScreen() {
       </SettingsSection>
 
       <SettingsSection title="Sanatan Tools">
-        <Pressable
-          style={({pressed}) => [styles.card, pressed && styles.pressed]}
-          onPress={() => navigation.navigate('Subscription')}>
-          <Text style={styles.label}>👑 Sanatan Plus Subscription</Text>
-          <Text style={styles.hint}>One plan for Web, iOS & Android · Dev Test & Production</Text>
-        </Pressable>
         <Pressable
           style={({pressed}) => [styles.card, pressed && styles.pressed]}
           onPress={() => navigation.navigate('Kundli')}>
@@ -395,19 +399,13 @@ export function SettingsScreen() {
             </Text>
           ) : null}
           <Text style={styles.hint}>
-            {offlineUnlocked
-              ? 'Offline Cache unlocked: scriptures, aartis, and hub data work offline after first load. Clear cache to refresh from the server.'
-              : '🔒 Offline Cache requires Sanatan Plus (₹1 / 1 day or ₹21 / 30 days). Tap below to unlock.'}
+            Offline Cache enabled: scriptures, aartis, and hub data work offline after first load. Clear cache to refresh from the server.
           </Text>
           <Pressable
             style={({pressed}) => [styles.secondaryBtn, pressed && styles.pressed]}
             onPress={clearCache}>
             <Text style={styles.secondaryBtnText}>
-              {!offlineUnlocked
-                ? '🔒 Unlock Offline Cache'
-                : cacheCleared
-                  ? 'Cache Cleared ✓'
-                  : 'Clear App Cache'}
+              {cacheCleared ? 'Cache Cleared ✓' : 'Clear App Cache'}
             </Text>
           </Pressable>
         </View>

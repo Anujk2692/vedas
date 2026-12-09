@@ -67,7 +67,10 @@ export function SubscriptionProvider({children}: {children: React.ReactNode}) {
   const isModuleUnlocked = useCallback(
     (moduleCode?: string) => {
       if (!status) {
-        return false;
+        return true;
+      }
+      if (status.planCode === 'FREE_ACCESS' || (status.plans ?? []).length === 0) {
+        return true;
       }
       const unlocked = status.unlockedModules ?? [];
       if (unlocked.includes('ALL')) {
