@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.List;
 
@@ -29,8 +30,10 @@ public class DataSeeder {
             ChapterCatalogSync chapterCatalogSync,
             AartiCatalogSync aartiCatalogSync,
             SanatanScriptureSync sanatanScriptureSync,
-            SanatanKnowledgeSync sanatanKnowledgeSync) {
+            SanatanKnowledgeSync sanatanKnowledgeSync,
+            JdbcTemplate jdbcTemplate) {
         return args -> {
+            ensureUserAccountColumns(jdbcTemplate);
             try {
                 runSeed(languageRepository, vedaRepository, chapterRepository, verseRepository,
                         mediaRepository, chapterCatalogSync, aartiCatalogSync,
@@ -39,6 +42,24 @@ public class DataSeeder {
                 log.warn("Startup seed/sync failed (API will still serve): {}", e.getMessage(), e);
             }
         };
+    }
+
+    private void ensureUserAccountColumns(JdbcTemplate jdbcTemplate) {
+        String[] alters = {
+                "ALTER TABLE user_accounts ADD COLUMN IF NOT EXISTS password_hash VARCHAR(256)",
+                "ALTER TABLE user_accounts ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(24)",
+                "ALTER TABLE user_accounts ADD COLUMN IF NOT EXISTS google_id VARCHAR(128)",
+                "ALTER TABLE user_accounts ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(512)",
+                "ALTER TABLE user_accounts ADD COLUMN IF NOT EXISTS phone VARCHAR(32)",
+                "ALTER TABLE user_accounts ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE"
+        };
+        for (String sql : alters) {
+            try {
+                jdbcTemplate.execute(sql);
+            } catch (Exception e) {
+                log.debug("Column migration skipped ({}): {}", sql, e.getMessage());
+            }
+        }
     }
 
     private void runSeed(

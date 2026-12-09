@@ -43,7 +43,6 @@ public class UserAccount {
     @Column(nullable = false)
     private boolean verified;
 
-    @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
     @Column(nullable = false)
