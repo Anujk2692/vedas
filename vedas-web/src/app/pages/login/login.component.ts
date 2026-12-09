@@ -52,6 +52,25 @@ declare global {
           <div class="alert info">{{ info() }}</div>
         }
 
+        @if (needsPhone()) {
+          <form (ngSubmit)="savePhone()" class="auth-form">
+            <p class="muted" style="margin:0 0 0.5rem;">
+              {{ isHi
+                ? 'Google लॉगिन सफल! कृपया अपना मोबाइल नंबर जोड़ें:'
+                : 'Signed in with Google! Add your mobile number to complete your profile:' }}
+            </p>
+            <label>
+              <span>{{ isHi ? 'मोबाइल नंबर' : 'Mobile Number' }}</span>
+              <input type="tel" [(ngModel)]="phone" name="googlePhone" required placeholder="+91 98XXXXXXXX" />
+            </label>
+            <button type="submit" class="btn-primary" [disabled]="busy()">
+              {{ busy() ? (isHi ? 'सहेजा जा रहा है…' : 'Saving…') : (isHi ? 'सहेजें और आगे बढ़ें' : 'Save & Continue') }}
+            </button>
+            <button type="button" class="btn-secondary" (click)="skipPhone()">
+              {{ isHi ? 'अभी छोड़ें' : 'Skip for now' }}
+            </button>
+          </form>
+        } @else {
         <form (ngSubmit)="submit()" class="auth-form">
           @if (mode() === 'signup') {
             <label>
@@ -101,6 +120,7 @@ declare global {
             </p>
           }
         </div>
+        }
       </div>
     </div>
   `,
@@ -176,6 +196,16 @@ declare global {
         cursor: pointer;
         &:disabled { opacity: 0.6; cursor: not-allowed; }
       }
+      .btn-secondary {
+        padding: 0.6rem;
+        border-radius: 10px;
+        border: 1px solid rgba(122, 45, 0, 0.25);
+        background: transparent;
+        color: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
     }
     .alert {
       padding: 0.65rem 0.85rem;
@@ -229,6 +259,7 @@ export class LoginComponent implements OnInit, AfterViewInit {
   readonly error = signal('');
   readonly info = signal('');
   readonly googleClientId = signal('');
+  readonly needsPhone = signal(false);
 
   displayName = '';
   accountKey = '';
@@ -315,6 +346,35 @@ export class LoginComponent implements OnInit, AfterViewInit {
     });
   }
 
+  savePhone(): void {
+    const cleanPhone = this.phone.trim();
+    if (!cleanPhone) {
+      this.error.set(this.isHi ? 'कृपया मोबाइल नंबर दर्ज करें।' : 'Please enter your mobile number.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    this.auth.updateProfile({ phone: cleanPhone }).subscribe({
+      next: user => {
+        this.busy.set(false);
+        this.needsPhone.set(false);
+        this.finishLogin(user);
+      },
+      error: err => {
+        this.busy.set(false);
+        this.error.set(err?.error?.message || 'Could not save mobile number.');
+      },
+    });
+  }
+
+  skipPhone(): void {
+    const user = this.auth.user();
+    this.needsPhone.set(false);
+    if (user) {
+      this.finishLogin(user);
+    }
+  }
+
   private finishLogin(user: {
     accountKey: string;
     displayName: string;
@@ -351,6 +411,10 @@ export class LoginComponent implements OnInit, AfterViewInit {
               next: user => {
                 this.busy.set(false);
                 this.sub.refreshStatus(user.accountKey).subscribe({ error: () => {} });
+                if (!user.phone) {
+                  this.needsPhone.set(true);
+                  return;
+                }
                 this.finishLogin(user);
               },
               error: err => {

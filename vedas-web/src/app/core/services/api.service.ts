@@ -313,13 +313,14 @@ export class ApiService {
     }>(`${this.base}/auth/login`, payload);
   }
 
-  googleLogin(idToken: string): Observable<{
+  googleLogin(idToken: string, accessToken?: string): Observable<{
     accountKey: string;
     displayName: string;
     sessionToken: string;
     verified: boolean;
     authProvider?: string;
     avatarUrl?: string;
+    phone?: string;
   }> {
     return this.http.post<{
       accountKey: string;
@@ -328,7 +329,28 @@ export class ApiService {
       verified: boolean;
       authProvider?: string;
       avatarUrl?: string;
-    }>(`${this.base}/auth/google`, { idToken });
+      phone?: string;
+    }>(`${this.base}/auth/google`, { idToken, accessToken });
+  }
+
+  updateProfile(token: string, payload: { displayName?: string; phone?: string }): Observable<{
+    accountKey: string;
+    displayName: string;
+    sessionToken: string;
+    verified: boolean;
+    authProvider?: string;
+    avatarUrl?: string;
+    phone?: string;
+  }> {
+    return this.http.post<{
+      accountKey: string;
+      displayName: string;
+      sessionToken: string;
+      verified: boolean;
+      authProvider?: string;
+      avatarUrl?: string;
+      phone?: string;
+    }>(`${this.base}/auth/profile`, payload, { headers: { 'X-Session-Token': token } });
   }
 
   logout(token: string): Observable<void> {

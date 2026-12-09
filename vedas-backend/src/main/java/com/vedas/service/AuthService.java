@@ -37,7 +37,8 @@ public class AuthService {
             String sessionToken,
             boolean verified,
             String authProvider,
-            String avatarUrl) {}
+            String avatarUrl,
+            String phone) {}
     public record AuthConfigResult(String googleClientId) {}
     public record GoogleUserInfo(String sub, String email, String name, String picture, String aud) {}
 
@@ -134,6 +135,10 @@ public class AuthService {
     }
 
     public AuthSessionResult googleLogin(String idToken) {
+        return googleLogin(idToken, null);
+    }
+
+    public AuthSessionResult googleLogin(String idToken, String accessToken) {
         if (idToken == null || idToken.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Google ID token is required");
         }
@@ -157,11 +162,34 @@ public class AuthService {
         if (info.picture() != null && !info.picture().isBlank()) {
             user.setAvatarUrl(info.picture().trim());
         }
+        if (accessToken != null && !accessToken.isBlank()) {
+            String fetchedPhone = fetchGooglePhoneHttp(accessToken.trim());
+            if (fetchedPhone != null && !fetchedPhone.isBlank()) {
+                user.setPhone(fetchedPhone);
+            }
+        }
         if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
             user.setAuthProvider("GOOGLE");
         }
         user.setVerified(true);
         user.setSessionToken(newSessionToken());
+        user.setUpdatedAt(Instant.now());
+        repo.save(user);
+        return toSession(user);
+    }
+
+    public AuthSessionResult updateProfile(String token, String displayName, String phone) {
+        if (token == null || token.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing session token");
+        }
+        UserAccount user = repo.findBySessionToken(token.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid session token"));
+        if (displayName != null && !displayName.isBlank()) {
+            user.setDisplayName(displayName.trim());
+        }
+        if (phone != null && !phone.isBlank()) {
+            user.setPhone(phone.trim());
+        }
         user.setUpdatedAt(Instant.now());
         repo.save(user);
         return toSession(user);
@@ -268,6 +296,30 @@ public class AuthService {
         }
     }
 
+    private String fetchGooglePhoneHttp(String accessToken) {
+        try {
+            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://people.googleapis.com/v1/people/me?personFields=phoneNumbers"))
+                    .header("Authorization", "Bearer " + accessToken)
+                    .timeout(Duration.ofSeconds(8))
+                    .GET()
+                    .build();
+            HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+                return null;
+            }
+            JsonNode phones = objectMapper.readTree(resp.body()).path("phoneNumbers");
+            if (phones.isArray() && !phones.isEmpty()) {
+                String val = phones.get(0).path("value").asText("").trim();
+                return val.isEmpty() ? null : val;
+            }
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static AuthSessionResult toSession(UserAccount user) {
         return new AuthSessionResult(
                 user.getAccountKey(),
@@ -275,7 +327,8 @@ public class AuthService {
                 user.getSessionToken(),
                 user.isVerified(),
                 user.getAuthProvider() != null ? user.getAuthProvider() : "LOCAL",
-                user.getAvatarUrl()
+                user.getAvatarUrl(),
+                user.getPhone()
         );
     }
 

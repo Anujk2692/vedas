@@ -13,7 +13,8 @@ public class AuthController {
     public record VerifyOtpReq(@NotBlank String accountKey, @NotBlank String otp) {}
     public record SignupReq(@NotBlank String accountKey, String displayName, @NotBlank String password, String phone) {}
     public record LoginReq(@NotBlank String accountKey, @NotBlank String password) {}
-    public record GoogleReq(@NotBlank String idToken) {}
+    public record GoogleReq(@NotBlank String idToken, String accessToken) {}
+    public record ProfileReq(String displayName, String phone) {}
 
     private final AuthService authService;
 
@@ -38,7 +39,14 @@ public class AuthController {
 
     @PostMapping("/google")
     public AuthSessionResult google(@RequestBody GoogleReq req) {
-        return authService.googleLogin(req.idToken());
+        return authService.googleLogin(req.idToken(), req.accessToken());
+    }
+
+    @PostMapping("/profile")
+    public AuthSessionResult updateProfile(
+            @RequestHeader(value = "X-Session-Token", required = false) String token,
+            @RequestBody ProfileReq req) {
+        return authService.updateProfile(token, req.displayName(), req.phone());
     }
 
     @PostMapping("/logout")

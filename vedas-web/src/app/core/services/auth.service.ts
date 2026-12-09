@@ -10,6 +10,7 @@ export interface AuthUser {
   verified: boolean;
   authProvider?: string;
   avatarUrl?: string;
+  phone?: string;
 }
 
 const AUTH_STORAGE_KEY = 'sanatan_auth_user';
@@ -59,8 +60,13 @@ export class AuthService {
     return this.api.login(payload).pipe(tap(res => this.saveUser(res)));
   }
 
-  googleLogin(idToken: string): Observable<AuthUser> {
-    return this.api.googleLogin(idToken).pipe(tap(res => this.saveUser(res)));
+  googleLogin(idToken: string, accessToken?: string): Observable<AuthUser> {
+    return this.api.googleLogin(idToken, accessToken).pipe(tap(res => this.saveUser(res)));
+  }
+
+  updateProfile(payload: { displayName?: string; phone?: string }): Observable<AuthUser> {
+    const token = this.user()?.sessionToken || '';
+    return this.api.updateProfile(token, payload).pipe(tap(res => this.saveUser(res)));
   }
 
   requestOtp(accountKey: string, displayName?: string) {
