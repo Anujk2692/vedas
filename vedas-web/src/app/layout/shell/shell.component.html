@@ -25,7 +25,13 @@
       <a routerLink="/panchang-muhurat" routerLinkActive="active">🗓️ Muhurat</a>
       <a routerLink="/puja-booking" routerLinkActive="active">🛕 Puja</a>
       <a routerLink="/live-consultation" routerLinkActive="active">🎙️ Live Consult</a>
-      <a routerLink="/subscription" routerLinkActive="active">👑 Plus</a>
+      @if (authService.isLoggedIn()) {
+        <button type="button" class="nav-auth-btn" (click)="logout()" [title]="authService.user()?.accountKey">
+          👤 {{ authService.user()?.displayName }} · {{ langService.lang() === 'hi' ? 'लॉगआउट' : 'Logout' }}
+        </button>
+      } @else {
+        <a routerLink="/login" routerLinkActive="active">🔐 {{ langService.lang() === 'hi' ? 'लॉगिन' : 'Login' }}</a>
+      }
     </nav>
     <div class="lang-switch notranslate" translate="no">
       <button type="button" [class.on]="themeService.mode() === 'light'" (click)="themeService.setMode('light')" title="Light theme">☀️</button>

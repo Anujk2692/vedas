@@ -20,9 +20,16 @@ RAW_BASE = "https://raw.githubusercontent.com/bhavykhatri/DharmicData/main"
 def fetch_json(rel_path: str):
     encoded = "/".join(urllib.parse.quote(p) for p in rel_path.split("/"))
     url = f"{RAW_BASE}/{encoded}"
-    req = urllib.request.Request(url, headers={"User-Agent": "SanatanGyanImporter/1.0"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    for attempt in range(1, 5):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "SanatanGyanImporter/1.0"})
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception as e:
+            if attempt == 4:
+                raise
+            print(f"[fetch] {rel_path} retry {attempt}/4: {e}")
+            time.sleep(attempt * 3)
 
 
 def post_batch(api: str, slug: str, chapters: list[dict], remove_pdf: bool, secret: str) -> dict:

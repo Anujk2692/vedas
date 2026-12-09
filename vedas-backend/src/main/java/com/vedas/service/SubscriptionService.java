@@ -55,6 +55,7 @@ public class SubscriptionService {
     );
 
     private final SubscriptionAccountRepository repository;
+    private final boolean paymentsEnabled;
     private final boolean devTestingEnabled;
     private final String webhookSecret;
     private final String razorpayKeyId;
@@ -67,19 +68,20 @@ public class SubscriptionService {
             SubscriptionAccountRepository repository,
             boolean devTestingEnabled,
             String webhookSecret) {
-        this(repository, devTestingEnabled, webhookSecret, "", "", "", new ObjectMapper(), null);
+        this(repository, true, devTestingEnabled, webhookSecret, "", "", "", new ObjectMapper(), null);
     }
 
     @Autowired
     public SubscriptionService(
             SubscriptionAccountRepository repository,
+            @Value("${vedas.subscription.payments-enabled:false}") boolean paymentsEnabled,
             @Value("${vedas.subscription.dev-testing-enabled:true}") boolean devTestingEnabled,
             @Value("${vedas.subscription.webhook-secret:}") String webhookSecret,
             @Value("${vedas.subscription.razorpay.key-id:}") String razorpayKeyId,
             @Value("${vedas.subscription.razorpay.key-secret:}") String razorpayKeySecret,
             @Value("${vedas.subscription.razorpay.webhook-secret:}") String razorpayWebhookSecret,
             ObjectMapper objectMapper) {
-        this(repository, devTestingEnabled, webhookSecret, razorpayKeyId, razorpayKeySecret, razorpayWebhookSecret, objectMapper, null);
+        this(repository, paymentsEnabled, devTestingEnabled, webhookSecret, razorpayKeyId, razorpayKeySecret, razorpayWebhookSecret, objectMapper, null);
     }
 
     SubscriptionService(
@@ -91,7 +93,21 @@ public class SubscriptionService {
             String razorpayWebhookSecret,
             ObjectMapper objectMapper,
             RazorpayOrderCreator customCreator) {
+        this(repository, true, devTestingEnabled, webhookSecret, razorpayKeyId, razorpayKeySecret, razorpayWebhookSecret, objectMapper, customCreator);
+    }
+
+    SubscriptionService(
+            SubscriptionAccountRepository repository,
+            boolean paymentsEnabled,
+            boolean devTestingEnabled,
+            String webhookSecret,
+            String razorpayKeyId,
+            String razorpayKeySecret,
+            String razorpayWebhookSecret,
+            ObjectMapper objectMapper,
+            RazorpayOrderCreator customCreator) {
         this.repository = repository;
+        this.paymentsEnabled = paymentsEnabled;
         this.devTestingEnabled = devTestingEnabled;
         this.webhookSecret = trimSafe(webhookSecret);
         this.razorpayKeyId = trimSafe(razorpayKeyId);
@@ -108,6 +124,23 @@ public class SubscriptionService {
     public StatusResponse getStatus(String rawKey, String rawModule) {
         String key = normalizeKey(rawKey);
         String targetModule = normalizeModule(rawModule);
+        if (!paymentsEnabled) {
+            return new StatusResponse(
+                    key,
+                    targetModule,
+                    true,
+                    "FREE_ACCESS",
+                    "ACTIVE",
+                    "FREE",
+                    false,
+                    devTestingEnabled,
+                    false,
+                    null,
+                    List.of("ALL"),
+                    List.of(),
+                    MODULES
+            );
+        }
         List<SubscriptionAccount> all = repository.findByAccountKeyIgnoreCase(key);
 
         List<String> unlocked = new ArrayList<>();

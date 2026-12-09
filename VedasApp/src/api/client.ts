@@ -247,6 +247,39 @@ export const api = {
     postRequest<{accountKey: string; message: string; devOtpPreview?: string}>('/auth/request-otp', {
       accountKey,
     }),
+  getAuthConfig: () => request<{googleClientId: string}>('/auth/config', 'en'),
+  signup: (payload: {
+    accountKey: string;
+    displayName: string;
+    password: string;
+    phone?: string;
+  }) =>
+    postRequest<{
+      accountKey: string;
+      displayName: string;
+      sessionToken: string;
+      verified: boolean;
+      authProvider?: string;
+      avatarUrl?: string;
+    }>('/auth/signup', payload),
+  login: (payload: {accountKey: string; password: string}) =>
+    postRequest<{
+      accountKey: string;
+      displayName: string;
+      sessionToken: string;
+      verified: boolean;
+      authProvider?: string;
+      avatarUrl?: string;
+    }>('/auth/login', payload),
+  googleLogin: (idToken: string) =>
+    postRequest<{
+      accountKey: string;
+      displayName: string;
+      sessionToken: string;
+      verified: boolean;
+      authProvider?: string;
+      avatarUrl?: string;
+    }>('/auth/google', {idToken}),
   verifyOtp: (accountKey: string, otp: string) =>
     postRequest<{accountKey: string; displayName: string; sessionToken: string; verified: boolean}>(
       '/auth/verify-otp',

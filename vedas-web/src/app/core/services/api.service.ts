@@ -273,6 +273,68 @@ export class ApiService {
     });
   }
 
+  getAuthConfig(): Observable<{ googleClientId: string }> {
+    return this.http.get<{ googleClientId: string }>(`${this.base}/auth/config`);
+  }
+
+  signup(payload: { accountKey: string; displayName: string; password: string; phone?: string }): Observable<{
+    accountKey: string;
+    displayName: string;
+    sessionToken: string;
+    verified: boolean;
+    authProvider?: string;
+    avatarUrl?: string;
+  }> {
+    return this.http.post<{
+      accountKey: string;
+      displayName: string;
+      sessionToken: string;
+      verified: boolean;
+      authProvider?: string;
+      avatarUrl?: string;
+    }>(`${this.base}/auth/signup`, payload);
+  }
+
+  login(payload: { accountKey: string; password: string }): Observable<{
+    accountKey: string;
+    displayName: string;
+    sessionToken: string;
+    verified: boolean;
+    authProvider?: string;
+    avatarUrl?: string;
+  }> {
+    return this.http.post<{
+      accountKey: string;
+      displayName: string;
+      sessionToken: string;
+      verified: boolean;
+      authProvider?: string;
+      avatarUrl?: string;
+    }>(`${this.base}/auth/login`, payload);
+  }
+
+  googleLogin(idToken: string): Observable<{
+    accountKey: string;
+    displayName: string;
+    sessionToken: string;
+    verified: boolean;
+    authProvider?: string;
+    avatarUrl?: string;
+  }> {
+    return this.http.post<{
+      accountKey: string;
+      displayName: string;
+      sessionToken: string;
+      verified: boolean;
+      authProvider?: string;
+      avatarUrl?: string;
+    }>(`${this.base}/auth/google`, { idToken });
+  }
+
+  logout(token: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/auth/logout`, {}, { headers: { 'X-Session-Token': token } });
+  }
+
   requestOtp(accountKey: string, displayName?: string): Observable<{ accountKey: string; message: string; devOtpPreview?: string }> {
     return this.http.post<{ accountKey: string; message: string; devOtpPreview?: string }>(`${this.base}/auth/request-otp`, {
       accountKey,

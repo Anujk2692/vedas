@@ -12,7 +12,9 @@ import {TextTranslateBar} from '../components/TextTranslateBar';
 import {ScreenHeader, StackScreenHeader, TAB_HEADER_META} from '../components/ui/ScreenHeader';
 import {VedasTabBar} from '../components/ui/VedasTabBar';
 import {useAudioPlayer} from '../context/AudioPlayerContext';
+import {useAuth} from '../context/AuthContext';
 import {useUserPreferences} from '../context/UserPreferencesContext';
+import {LoginScreen} from '../screens/LoginScreen';
 import {AiGuruScreen} from '../screens/AiGuruScreen';
 import {AartiDetailScreen} from '../screens/AartiDetailScreen';
 import {AartiListScreen} from '../screens/AartiListScreen';
@@ -155,6 +157,15 @@ function MainTabs() {
 export function AppNavigator() {
   const [activeRoute, setActiveRoute] = useState('MainTabs');
   const {themeColors} = useUserPreferences();
+  const {isLoggedIn, loading} = useAuth();
+
+  if (!loading && !isLoggedIn) {
+    return (
+      <View style={[styles.root, {backgroundColor: themeColors.background}]}>
+        <LoginScreen />
+      </View>
+    );
+  }
 
   return (
     <NavigationContainer

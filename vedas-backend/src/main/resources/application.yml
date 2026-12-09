@@ -41,7 +41,10 @@ vedas:
     enabled: ${VEDAS_AI_ENABLED:false}
     openai-api-key: ${VEDAS_OPENAI_API_KEY:}
     model: ${VEDAS_AI_MODEL:gpt-4o-mini}
+  auth:
+    google-client-id: ${VEDAS_GOOGLE_CLIENT_ID:}
   subscription:
+    payments-enabled: ${VEDAS_PAYMENTS_ENABLED:false}
     dev-testing-enabled: ${VEDAS_SUBSCRIPTION_DEV_TESTING_ENABLED:true}
     webhook-secret: ${VEDAS_SUBSCRIPTION_WEBHOOK_SECRET:}
     razorpay:

@@ -3,6 +3,7 @@ import {StatusBar} from 'react-native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {AudioPlayerProvider} from './src/context/AudioPlayerContext';
+import {AuthProvider} from './src/context/AuthContext';
 import {LanguageProvider} from './src/context/LanguageContext';
 import {SubscriptionProvider} from './src/context/SubscriptionContext';
 import {TextTranslateProvider} from './src/context/TextTranslateContext';
@@ -18,13 +19,15 @@ function App() {
           <TextTranslateProvider>
             <UserPreferencesProvider>
               <SubscriptionProvider>
-                <AudioPlayerProvider>
-                  <StatusBar
-                    barStyle="dark-content"
-                    backgroundColor={colors.background}
-                  />
-                  <AppNavigator />
-                </AudioPlayerProvider>
+                <AuthProvider>
+                  <AudioPlayerProvider>
+                    <StatusBar
+                      barStyle="dark-content"
+                      backgroundColor={colors.background}
+                    />
+                    <AppNavigator />
+                  </AudioPlayerProvider>
+                </AuthProvider>
               </SubscriptionProvider>
             </UserPreferencesProvider>
           </TextTranslateProvider>

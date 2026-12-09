@@ -11,11 +11,39 @@ public class AuthController {
 
     public record OtpReq(@NotBlank String accountKey, String displayName) {}
     public record VerifyOtpReq(@NotBlank String accountKey, @NotBlank String otp) {}
+    public record SignupReq(@NotBlank String accountKey, String displayName, @NotBlank String password, String phone) {}
+    public record LoginReq(@NotBlank String accountKey, @NotBlank String password) {}
+    public record GoogleReq(@NotBlank String idToken) {}
 
     private final AuthService authService;
 
     public AuthController(AuthService authService) {
         this.authService = authService;
+    }
+
+    @GetMapping("/config")
+    public AuthConfigResult config() {
+        return authService.getConfig();
+    }
+
+    @PostMapping("/signup")
+    public AuthSessionResult signup(@RequestBody SignupReq req) {
+        return authService.signup(req.accountKey(), req.displayName(), req.password(), req.phone());
+    }
+
+    @PostMapping("/login")
+    public AuthSessionResult login(@RequestBody LoginReq req) {
+        return authService.login(req.accountKey(), req.password());
+    }
+
+    @PostMapping("/google")
+    public AuthSessionResult google(@RequestBody GoogleReq req) {
+        return authService.googleLogin(req.idToken());
+    }
+
+    @PostMapping("/logout")
+    public void logout(@RequestHeader(value = "X-Session-Token", required = false) String token) {
+        authService.logout(token);
     }
 
     @PostMapping("/request-otp")

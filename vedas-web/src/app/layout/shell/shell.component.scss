@@ -55,7 +55,8 @@
   flex: 1;
   flex-wrap: wrap;
 
-  a {
+  a,
+  .nav-auth-btn {
     color: rgba(255, 248, 240, 0.85);
     text-decoration: none;
     padding: 0.45rem 0.75rem;
@@ -63,6 +64,9 @@
     font-size: 0.88rem;
     font-weight: 600;
     transition: background 0.15s;
+    background: transparent;
+    border: none;
+    cursor: pointer;
 
     &:hover,
     &.active {

@@ -22,6 +22,8 @@ import { KundliComponent } from './pages/kundli/kundli.component';
 import { PanchangMuhuratComponent } from './pages/panchang-muhurat/panchang-muhurat.component';
 import { PujaBookingComponent } from './pages/puja-booking/puja-booking.component';
 import { LiveConsultationComponent } from './pages/live-consultation/live-consultation.component';
+import { LoginComponent } from './pages/login/login.component';
+import { authGuard } from './core/guards/auth.guard';
 import { subscriptionGuard } from './core/guards/subscription.guard';
 
 export const routes: Routes = [
@@ -30,15 +32,17 @@ export const routes: Routes = [
     component: ShellComponent,
     children: [
       { path: '', component: HomeComponent },
-      { path: 'scriptures', component: ScripturesComponent },
-      { path: 'scriptures/:slug', component: VedaDetailComponent },
-      { path: 'chapter/:id', component: ChapterComponent },
-      { path: 'gyan', component: GyanComponent },
-      { path: 'gyan/path/:slug', component: StudyPathComponent },
-      { path: 'gyan/topic/:slug', component: TopicComponent },
-      { path: 'clarity', component: ClarityComponent },
+      { path: 'login', component: LoginComponent },
+      { path: 'signup', component: LoginComponent },
+      { path: 'scriptures', component: ScripturesComponent, canActivate: [authGuard] },
+      { path: 'scriptures/:slug', component: VedaDetailComponent, canActivate: [authGuard] },
+      { path: 'chapter/:id', component: ChapterComponent, canActivate: [authGuard] },
+      { path: 'gyan', component: GyanComponent, canActivate: [authGuard] },
+      { path: 'gyan/path/:slug', component: StudyPathComponent, canActivate: [authGuard] },
+      { path: 'gyan/topic/:slug', component: TopicComponent, canActivate: [authGuard] },
+      { path: 'clarity', component: ClarityComponent, canActivate: [authGuard] },
       { path: 'child-names', component: ChildNamesComponent, data: { moduleCode: 'CHILD_NAMES' }, canActivate: [subscriptionGuard] },
-      { path: 'search', component: SearchComponent },
+      { path: 'search', component: SearchComponent, canActivate: [authGuard] },
       { path: 'aartis', component: AartisComponent, data: { moduleCode: 'AARTI' }, canActivate: [subscriptionGuard] },
       { path: 'aartis/:slug', component: AartiDetailComponent, data: { moduleCode: 'AARTI' }, canActivate: [subscriptionGuard] },
       { path: 'chalisas', component: DevotionalComponent, data: { mode: 'chalisas', moduleCode: 'CHALISA_BHAJAN' }, canActivate: [subscriptionGuard] },
@@ -47,16 +51,16 @@ export const routes: Routes = [
       { path: 'bhajans/:slug', component: DevotionalComponent, data: { mode: 'bhajans', moduleCode: 'CHALISA_BHAJAN' }, canActivate: [subscriptionGuard] },
       { path: 'ai-guru', component: AiGuruComponent, data: { moduleCode: 'AI_GURU' }, canActivate: [subscriptionGuard] },
       { path: 'meditation', component: MeditationComponent, data: { moduleCode: 'YOGA' }, canActivate: [subscriptionGuard] },
-      { path: 'subscription', component: SubscriptionComponent },
+      { path: 'subscription', component: SubscriptionComponent, canActivate: [authGuard] },
       { path: 'kundli', component: KundliComponent, data: { moduleCode: 'KUNDLI' }, canActivate: [subscriptionGuard] },
-      { path: 'panchang-muhurat', component: PanchangMuhuratComponent },
+      { path: 'panchang-muhurat', component: PanchangMuhuratComponent, canActivate: [authGuard] },
       { path: 'puja-booking', component: PujaBookingComponent, data: { moduleCode: 'PUJA' }, canActivate: [subscriptionGuard] },
       { path: 'live-consultation', component: LiveConsultationComponent, data: { moduleCode: 'LIVE_CONSULT' }, canActivate: [subscriptionGuard] },
-      { path: 'quiz', component: QuizComponent },
-      { path: 'quiz/:id', component: QuizComponent },
-      { path: 'culture', component: CultureComponent },
-      { path: 'culture/:kind', component: CultureComponent },
-      { path: 'culture/:kind/:slug', component: CultureComponent },
+      { path: 'quiz', component: QuizComponent, canActivate: [authGuard] },
+      { path: 'quiz/:id', component: QuizComponent, canActivate: [authGuard] },
+      { path: 'culture', component: CultureComponent, canActivate: [authGuard] },
+      { path: 'culture/:kind', component: CultureComponent, canActivate: [authGuard] },
+      { path: 'culture/:kind/:slug', component: CultureComponent, canActivate: [authGuard] },
     ],
   },
   { path: '**', redirectTo: '' },
