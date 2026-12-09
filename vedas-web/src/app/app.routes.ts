@@ -17,14 +17,14 @@ import { CultureComponent } from './pages/culture/culture.component';
 import { ClarityComponent } from './pages/clarity/clarity.component';
 import { ChildNamesComponent } from './pages/child-names/child-names.component';
 import { DevotionalComponent } from './pages/devotional/devotional.component';
-import { SubscriptionComponent } from './pages/subscription/subscription.component';
+// import { SubscriptionComponent } from './pages/subscription/subscription.component';
 import { KundliComponent } from './pages/kundli/kundli.component';
 import { PanchangMuhuratComponent } from './pages/panchang-muhurat/panchang-muhurat.component';
 import { PujaBookingComponent } from './pages/puja-booking/puja-booking.component';
 import { LiveConsultationComponent } from './pages/live-consultation/live-consultation.component';
 import { LoginComponent } from './pages/login/login.component';
 import { authGuard } from './core/guards/auth.guard';
-import { subscriptionGuard } from './core/guards/subscription.guard';
+// import { subscriptionGuard } from './core/guards/subscription.guard';
 
 export const routes: Routes = [
   {
@@ -41,21 +41,21 @@ export const routes: Routes = [
       { path: 'gyan/path/:slug', component: StudyPathComponent, canActivate: [authGuard] },
       { path: 'gyan/topic/:slug', component: TopicComponent, canActivate: [authGuard] },
       { path: 'clarity', component: ClarityComponent, canActivate: [authGuard] },
-      { path: 'child-names', component: ChildNamesComponent, data: { moduleCode: 'CHILD_NAMES' }, canActivate: [subscriptionGuard] },
+      { path: 'child-names', component: ChildNamesComponent, data: { moduleCode: 'CHILD_NAMES' }, canActivate: [authGuard] },
       { path: 'search', component: SearchComponent, canActivate: [authGuard] },
-      { path: 'aartis', component: AartisComponent, data: { moduleCode: 'AARTI' }, canActivate: [subscriptionGuard] },
-      { path: 'aartis/:slug', component: AartiDetailComponent, data: { moduleCode: 'AARTI' }, canActivate: [subscriptionGuard] },
-      { path: 'chalisas', component: DevotionalComponent, data: { mode: 'chalisas', moduleCode: 'CHALISA_BHAJAN' }, canActivate: [subscriptionGuard] },
-      { path: 'chalisas/:slug', component: DevotionalComponent, data: { mode: 'chalisas', moduleCode: 'CHALISA_BHAJAN' }, canActivate: [subscriptionGuard] },
-      { path: 'bhajans', component: DevotionalComponent, data: { mode: 'bhajans', moduleCode: 'CHALISA_BHAJAN' }, canActivate: [subscriptionGuard] },
-      { path: 'bhajans/:slug', component: DevotionalComponent, data: { mode: 'bhajans', moduleCode: 'CHALISA_BHAJAN' }, canActivate: [subscriptionGuard] },
-      { path: 'ai-guru', component: AiGuruComponent, data: { moduleCode: 'AI_GURU' }, canActivate: [subscriptionGuard] },
-      { path: 'meditation', component: MeditationComponent, data: { moduleCode: 'YOGA' }, canActivate: [subscriptionGuard] },
-      { path: 'subscription', component: SubscriptionComponent, canActivate: [authGuard] },
-      { path: 'kundli', component: KundliComponent, data: { moduleCode: 'KUNDLI' }, canActivate: [subscriptionGuard] },
+      { path: 'aartis', component: AartisComponent, data: { moduleCode: 'AARTI' }, canActivate: [authGuard] },
+      { path: 'aartis/:slug', component: AartiDetailComponent, data: { moduleCode: 'AARTI' }, canActivate: [authGuard] },
+      { path: 'chalisas', component: DevotionalComponent, data: { mode: 'chalisas', moduleCode: 'CHALISA_BHAJAN' }, canActivate: [authGuard] },
+      { path: 'chalisas/:slug', component: DevotionalComponent, data: { mode: 'chalisas', moduleCode: 'CHALISA_BHAJAN' }, canActivate: [authGuard] },
+      { path: 'bhajans', component: DevotionalComponent, data: { mode: 'bhajans', moduleCode: 'CHALISA_BHAJAN' }, canActivate: [authGuard] },
+      { path: 'bhajans/:slug', component: DevotionalComponent, data: { mode: 'bhajans', moduleCode: 'CHALISA_BHAJAN' }, canActivate: [authGuard] },
+      { path: 'ai-guru', component: AiGuruComponent, data: { moduleCode: 'AI_GURU' }, canActivate: [authGuard] },
+      { path: 'meditation', component: MeditationComponent, data: { moduleCode: 'YOGA' }, canActivate: [authGuard] },
+      // { path: 'subscription', component: SubscriptionComponent, canActivate: [authGuard] },
+      { path: 'kundli', component: KundliComponent, data: { moduleCode: 'KUNDLI' }, canActivate: [authGuard] },
       { path: 'panchang-muhurat', component: PanchangMuhuratComponent, canActivate: [authGuard] },
-      { path: 'puja-booking', component: PujaBookingComponent, data: { moduleCode: 'PUJA' }, canActivate: [subscriptionGuard] },
-      { path: 'live-consultation', component: LiveConsultationComponent, data: { moduleCode: 'LIVE_CONSULT' }, canActivate: [subscriptionGuard] },
+      { path: 'puja-booking', component: PujaBookingComponent, data: { moduleCode: 'PUJA' }, canActivate: [authGuard] },
+      { path: 'live-consultation', component: LiveConsultationComponent, data: { moduleCode: 'LIVE_CONSULT' }, canActivate: [authGuard] },
       { path: 'quiz', component: QuizComponent, canActivate: [authGuard] },
       { path: 'quiz/:id', component: QuizComponent, canActivate: [authGuard] },
       { path: 'culture', component: CultureComponent, canActivate: [authGuard] },

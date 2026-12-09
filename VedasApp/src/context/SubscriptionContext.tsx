@@ -106,25 +106,9 @@ export function useSubscription() {
 }
 
 export function useRequireSubscription(
-  featureLabel: string,
-  options?: {isTab?: boolean; moduleCode?: string},
+  _featureLabel: string,
+  _options?: {isTab?: boolean; moduleCode?: string},
 ) {
-  const {isModuleUnlocked, loading} = useSubscription();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const mod = options?.moduleCode ?? 'ALL';
-  const unlocked = isModuleUnlocked(mod);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!loading && !unlocked) {
-        if (options?.isTab) {
-          navigation.navigate('Subscription', {lockedFeature: featureLabel, moduleCode: mod});
-        } else {
-          navigation.replace('Subscription', {lockedFeature: featureLabel, moduleCode: mod});
-        }
-      }
-    }, [loading, unlocked, navigation, featureLabel, mod, options?.isTab]),
-  );
-
-  return {isSubscribed: unlocked, loading};
+  // Subscription gates disabled — all modules are unlocked after login.
+  return {isSubscribed: true, loading: false};
 }

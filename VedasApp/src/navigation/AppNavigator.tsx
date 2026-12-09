@@ -29,7 +29,7 @@ import {FestivalDetailScreen} from '../screens/FestivalDetailScreen';
 import {GyanScreen} from '../screens/GyanScreen';
 import {HomeScreen} from '../screens/HomeScreen';
 import {MeditationTimerScreen} from '../screens/MeditationTimerScreen';
-import {SubscriptionScreen} from '../screens/SubscriptionScreen';
+// import {SubscriptionScreen} from '../screens/SubscriptionScreen';
 import {KundliScreen} from '../screens/KundliScreen';
 import {PanchangMuhuratScreen} from '../screens/PanchangMuhuratScreen';
 import {PujaBookingScreen} from '../screens/PujaBookingScreen';
@@ -260,7 +260,7 @@ export function AppNavigator() {
               ),
             }}
           />
-          <Stack.Screen
+          {/* <Stack.Screen
             name="Subscription"
             component={SubscriptionScreen}
             options={{
@@ -268,7 +268,7 @@ export function AppNavigator() {
                 <StackScreenHeader title="Sanatan Plus" subtitle="One Subscription · All Devices" />
               ),
             }}
-          />
+          /> */}
           <Stack.Screen
             name="Kundli"
             component={KundliScreen}
