@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {getApiBaseUrl} from '../api/config';
+import {getApiBaseUrl, PRODUCTION_API_HOST} from '../api/config';
 import {useAuth} from '../context/AuthContext';
 import {colors} from '../theme/colors';
 
@@ -54,9 +54,11 @@ export function LoginScreen() {
   };
 
   const openWebGoogleSignIn = async () => {
-    const base = (await getApiBaseUrl()).replace(/\/api\/?$/, '');
+    const rawBase = (await getApiBaseUrl()).replace(/\/api\/?$/, '');
+    const isLocalOrLegacyRender = /^https?:\/\/(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.|vedas-oax2\.onrender\.com)/i.test(rawBase);
+    const loginOrigin = isLocalOrLegacyRender ? `https://${PRODUCTION_API_HOST}` : rawBase;
     const appRedirect = encodeURIComponent('vedasapp://auth');
-    Linking.openURL(`${base}/login?appRedirect=${appRedirect}`).catch(() => {});
+    Linking.openURL(`${loginOrigin}/login?appRedirect=${appRedirect}`).catch(() => {});
   };
 
   return (

@@ -11,6 +11,8 @@ public class SpaForwardController {
 
     @GetMapping({
             "/",
+            "/login",
+            "/signup",
             "/scriptures",
             "/scriptures/**",
             "/chapter/**",
@@ -27,7 +29,7 @@ public class SpaForwardController {
             "/bhajans/**",
             "/ai-guru",
             "/meditation",
-            "/subscription",
+            // "/subscription",
             "/kundli",
             "/panchang-muhurat",
             "/puja-booking",
