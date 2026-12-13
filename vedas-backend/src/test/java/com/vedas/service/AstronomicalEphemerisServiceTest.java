@@ -18,6 +18,10 @@ class AstronomicalEphemerisServiceTest {
         assertFalse(kundli.planets().get(0).subLord().isBlank());
         assertFalse(kundli.planets().get(0).navamsaSign().isBlank());
         assertFalse(kundli.lalKitab().isEmpty());
+        assertFalse(kundli.lagnaNavamsaSign().isBlank());
+        assertNotNull(kundli.predictions());
+        assertFalse(kundli.predictions().overview().isBlank());
+        assertEquals(6, kundli.predictions().sections().size());
 
         MilanResponse milan = svc.computeKundliMilan(new MilanRequest(
                 new KundliRequest("Boy", "1992-06-26", "09:15", 28.6139, 77.2090, 5.5),
@@ -26,6 +30,10 @@ class AstronomicalEphemerisServiceTest {
         assertEquals(8, milan.kootas().size());
         assertEquals(36.0, milan.maxScore());
         assertTrue(milan.totalScore() >= 0 && milan.totalScore() <= 36.0);
+        assertNotNull(milan.boyKundli());
+        assertNotNull(milan.girlKundli());
+        assertNotNull(milan.predictions());
+        assertEquals(3, milan.predictions().sections().size());
 
         DetailedPanchangResponse panchang = svc.computeDetailedPanchang("2026-11-28", 28.6139, 77.2090);
         assertEquals("2026-11-28", panchang.date());

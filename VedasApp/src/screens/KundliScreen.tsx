@@ -4,6 +4,7 @@ import {api} from '../api/client';
 import type {KundliRequest, KundliResponse, MilanResponse} from '../api/types';
 import {DatePickerField, TimePickerField} from '../components/ui/DateTimePickerModal';
 import {PlacePickerField} from '../components/ui/PlacePickerField';
+import {KundliChartGrid} from '../components/KundliChartGrid';
 import {useRequireSubscription} from '../context/SubscriptionContext';
 import {useUserPreferences} from '../context/UserPreferencesContext';
 import {borderRadius, colors, shadows, spacing} from '../theme/colors';
@@ -94,11 +95,39 @@ export function KundliScreen() {
           {kundli ? (
             <>
               <View style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.borderLight}]}>
-                <Text style={styles.sectionTitle}>Lagna: {kundli.lagnaSign}</Text>
+                <Text style={styles.sectionTitle}>Lagna: {kundli.lagnaSign} (D9: {kundli.lagnaNavamsaSign})</Text>
                 <Text style={styles.meta}>Moon: {kundli.moonSign} · {kundli.nakshatra} (Pada {kundli.pada})</Text>
                 <Text style={styles.meta}>Lahiri Ayanamsa: {kundli.ayanamsaFormatted}</Text>
                 <Text style={[styles.meta, kundli.manglik && {color: '#b42318', fontWeight: '700'}]}>{kundli.manglikReason}</Text>
               </View>
+
+              <Text style={styles.heading}>Kundli Charts (D1 Lagna & D9 Navamsa)</Text>
+              <KundliChartGrid kundli={kundli} chartType="d1" title="Lagna Chart (D1)" />
+              <KundliChartGrid kundli={kundli} chartType="d9" title="Navamsa Chart (D9)" />
+
+              {kundli.predictions ? (
+                <>
+                  <Text style={styles.heading}>Detailed Person Predictions</Text>
+                  <View style={[styles.card, styles.currentCard]}>
+                    <Text style={styles.meta}>{kundli.predictions.overview}</Text>
+                    <Text style={styles.meta}>
+                      Lucky: {kundli.predictions.luckyColor} · {kundli.predictions.luckyDay} · {kundli.predictions.luckyGemstone} (#{kundli.predictions.luckyNumber})
+                    </Text>
+                    {kundli.predictions.yogas.length > 0 ? (
+                      <Text style={[styles.meta, {color: '#9a3412', fontWeight: '700'}]}>
+                        Yogas: {kundli.predictions.yogas.join(' | ')}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {kundli.predictions.sections.map(sec => (
+                    <View key={sec.category} style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.borderLight}]}>
+                      <Text style={styles.sectionTitle}>{sec.titleEn}</Text>
+                      <Text style={[styles.meta, {color: colors.primaryDark, fontWeight: '700'}]}>{sec.summary}</Text>
+                      <Text style={styles.meta}>{sec.details}</Text>
+                    </View>
+                  ))}
+                </>
+              ) : null}
 
               <Text style={styles.heading}>Planets (D1 · D9 Navamsa · KP Sub-Lord)</Text>
               {kundli.planets.map(p => (
@@ -150,6 +179,30 @@ export function KundliScreen() {
                 <Text style={styles.meta}>Boy: {milan.boyRashi} ({milan.boyNakshatra})</Text>
                 <Text style={styles.meta}>Girl: {milan.girlRashi} ({milan.girlNakshatra})</Text>
               </View>
+              {milan.boyKundli && milan.girlKundli ? (
+                <>
+                  <Text style={styles.heading}>Partner Charts (D1 Lagna)</Text>
+                  <KundliChartGrid kundli={milan.boyKundli} chartType="d1" title="Boy — Lagna Chart (D1)" />
+                  <KundliChartGrid kundli={milan.girlKundli} chartType="d1" title="Girl — Lagna Chart (D1)" />
+                </>
+              ) : null}
+              {milan.predictions ? (
+                <>
+                  <Text style={styles.heading}>Detailed Match Predictions</Text>
+                  <View style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.borderLight}]}>
+                    <Text style={styles.meta}>{milan.predictions.overallSummary}</Text>
+                    <Text style={styles.meta}>Manglik: {milan.predictions.manglikAnalysis}</Text>
+                    <Text style={styles.meta}>Dosha: {milan.predictions.doshaAnalysis}</Text>
+                  </View>
+                  {milan.predictions.sections.map(sec => (
+                    <View key={sec.category} style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.borderLight}]}>
+                      <Text style={styles.sectionTitle}>{sec.titleEn}</Text>
+                      <Text style={[styles.meta, {color: colors.primaryDark, fontWeight: '700'}]}>{sec.summary}</Text>
+                      <Text style={styles.meta}>{sec.details}</Text>
+                    </View>
+                  ))}
+                </>
+              ) : null}
               {milan.kootas.map(k => (
                 <View key={k.name} style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.borderLight}]}>
                   <Text style={styles.sectionTitle}>{k.name}: {k.obtained} / {k.max}</Text>

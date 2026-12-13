@@ -45,6 +45,31 @@ public final class JyotishProDtos {
             String remedyHi
     ) {}
 
+    public record PredictionSection(
+            String category,
+            String titleEn,
+            String titleHi,
+            String summary,
+            String details
+    ) {}
+
+    public record KundliPredictions(
+            String overview,
+            String luckyColor,
+            String luckyDay,
+            String luckyGemstone,
+            String luckyNumber,
+            List<String> yogas,
+            List<PredictionSection> sections
+    ) {}
+
+    public record MilanPredictions(
+            String overallSummary,
+            String manglikAnalysis,
+            String doshaAnalysis,
+            List<PredictionSection> sections
+    ) {}
+
     public record KundliResponse(
             String name,
             String birthDate,
@@ -57,6 +82,7 @@ public final class JyotishProDtos {
             String lagnaSignHi,
             double lagnaDegree,
             String lagnaNakshatra,
+            String lagnaNavamsaSign,
             String moonSign,
             String sunSign,
             String nakshatra,
@@ -65,7 +91,8 @@ public final class JyotishProDtos {
             String manglikReason,
             List<PlanetPosition> planets,
             List<DashaPeriod> mahadashas,
-            List<LalKitabInsight> lalKitab
+            List<LalKitabInsight> lalKitab,
+            KundliPredictions predictions
     ) {}
 
     public record MilanRequest(
@@ -90,7 +117,10 @@ public final class JyotishProDtos {
             String girlRashi,
             String girlNakshatra,
             boolean girlManglik,
-            List<KootaScore> kootas
+            List<KootaScore> kootas,
+            KundliResponse boyKundli,
+            KundliResponse girlKundli,
+            MilanPredictions predictions
     ) {}
 
     public record ChoghadiyaSlot(

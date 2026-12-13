@@ -378,6 +378,31 @@ export interface LalKitabInsight {
   remedyHi: string;
 }
 
+export interface PredictionSection {
+  category: string;
+  titleEn: string;
+  titleHi: string;
+  summary: string;
+  details: string;
+}
+
+export interface KundliPredictions {
+  overview: string;
+  luckyColor: string;
+  luckyDay: string;
+  luckyGemstone: string;
+  luckyNumber: string;
+  yogas: string[];
+  sections: PredictionSection[];
+}
+
+export interface MilanPredictions {
+  overallSummary: string;
+  manglikAnalysis: string;
+  doshaAnalysis: string;
+  sections: PredictionSection[];
+}
+
 export interface KundliResponse {
   name: string;
   birthDate: string;
@@ -388,6 +413,7 @@ export interface KundliResponse {
   lagnaSignHi: string;
   lagnaDegree: number;
   lagnaNakshatra: string;
+  lagnaNavamsaSign: string;
   moonSign: string;
   sunSign: string;
   nakshatra: string;
@@ -397,6 +423,7 @@ export interface KundliResponse {
   planets: PlanetPosition[];
   mahadashas: DashaPeriod[];
   lalKitab: LalKitabInsight[];
+  predictions?: KundliPredictions;
 }
 
 export interface MilanResponse {
@@ -410,6 +437,9 @@ export interface MilanResponse {
   girlNakshatra: string;
   girlManglik: boolean;
   kootas: { name: string; obtained: number; max: number; detail: string }[];
+  boyKundli?: KundliResponse;
+  girlKundli?: KundliResponse;
+  predictions?: MilanPredictions;
 }
 
 export interface DetailedPanchangResponse {

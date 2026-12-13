@@ -1,6 +1,10 @@
 package com.vedas.service;
 
 import com.vedas.dto.JyotishProDtos.*;
+import io.github.cosinekitty.astronomy.Aberration;
+import io.github.cosinekitty.astronomy.Astronomy;
+import io.github.cosinekitty.astronomy.Body;
+import io.github.cosinekitty.astronomy.Time;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -113,18 +117,25 @@ public class AstronomicalEphemerisService {
             ));
         }
 
+        int moonSignIdx = signIndex(moonSidereal);
         int moonNakIdx = nakshatraIndex(moonSidereal);
         int moonPada = padaIndex(moonSidereal);
+        String lagnaNavamsaSign = SIGNS_EN[navamsaSignIndex(lagnaSidereal)];
         List<DashaPeriod> dashas = computeVimshottariDasha(date, moonSidereal);
         boolean manglik = Set.of(1, 2, 4, 7, 8, 12).contains(marsHouse);
         String manglikReason = manglik
                 ? "Mars (Mangal) is placed in House " + marsHouse + " from Lagna — Manglik Dosha present (check cancellation with partner chart)."
                 : "Mars is placed in House " + marsHouse + " — Non-Manglik chart.";
 
+        String nativeName = req.name() != null && !req.name().isBlank() ? req.name().trim() : "Native";
         List<LalKitabInsight> lalKitab = buildLalKitabInsights(positions);
+        KundliPredictions predictions = KundliPredictionBuilder.buildKundliPredictions(
+                nativeName, lagnaSignIdx, lagnaNavamsaSign, moonSignIdx,
+                NAKSHATRAS[moonNakIdx], moonPada, manglik, positions, dashas
+        );
 
         return new KundliResponse(
-                req.name() != null && !req.name().isBlank() ? req.name().trim() : "Native",
+                nativeName,
                 date.toString(),
                 String.format("%02d:%02d", time.getHour(), time.getMinute()),
                 lat, lon,
@@ -132,7 +143,8 @@ public class AstronomicalEphemerisService {
                 SIGNS_EN[lagnaSignIdx], SIGNS_HI[lagnaSignIdx],
                 round2(lagnaSidereal % 30.0),
                 NAKSHATRAS[nakshatraIndex(lagnaSidereal)],
-                SIGNS_EN[signIndex(moonSidereal)],
+                lagnaNavamsaSign,
+                SIGNS_EN[moonSignIdx],
                 SIGNS_EN[signIndex(sunSidereal)],
                 NAKSHATRAS[moonNakIdx],
                 moonPada,
@@ -140,7 +152,8 @@ public class AstronomicalEphemerisService {
                 manglikReason,
                 positions,
                 dashas,
-                lalKitab
+                lalKitab,
+                predictions
         );
     }
 
@@ -179,11 +192,16 @@ public class AstronomicalEphemerisService {
                 new KootaScore("Nadi", nadi, 8, "Health & progeny vitality")
         );
 
+        MilanPredictions milanPredictions = KundliPredictionBuilder.buildMilanPredictions(boy, girl, total, kootas);
+
         return new MilanResponse(
                 total, 36.0, verdict,
                 boy.moonSign(), boy.nakshatra(), boy.manglik(),
                 girl.moonSign(), girl.nakshatra(), girl.manglik(),
-                kootas
+                kootas,
+                boy,
+                girl,
+                milanPredictions
         );
     }
 
@@ -277,35 +295,15 @@ public class AstronomicalEphemerisService {
     private static Map<String, Double> computeTropicalLongitudes(double jd) {
         double d = jd - 2451545.0;
         double t = d / 36525.0;
+        Time astroTime = new Time(d);
 
-        // Sun (high precision solar longitude)
-        double g = Math.toRadians(norm360(357.52911 + 0.98560028 * d));
-        double q = norm360(280.46646 + 0.98564736 * d);
-        double sun = norm360(q + 1.914602 * Math.sin(g) + 0.019993 * Math.sin(2 * g));
-
-        // Moon
-        double lm = norm360(218.3164477 + 13.17639648 * d);
-        double mm = Math.toRadians(norm360(134.9633964 + 13.06499295 * d));
-        double dm = Math.toRadians(norm360(297.8501921 + 12.19074912 * d));
-        double fm = Math.toRadians(norm360(93.2720950 + 13.22935024 * d));
-        double moon = norm360(lm
-                + 6.288774 * Math.sin(mm)
-                + 1.274027 * Math.sin(2 * dm - mm)
-                + 0.658314 * Math.sin(2 * dm)
-                + 0.213618 * Math.sin(2 * mm)
-                - 0.185116 * Math.sin(g)
-                - 0.114332 * Math.sin(2 * fm));
-
-        // Heliocentric to geocentric longitudes for Mercury..Saturn
-        double[] sunHelio = helioPos(0, 1.000001018, 0.01670863, 102.93735, 0, 0, norm360(357.52911 + 0.98560028 * d));
-        double earthX = -sunHelio[0];
-        double earthY = -sunHelio[1];
-
-        double mercury = geocentric(0.38709893, 0.20563069, 48.33167, 77.45645, 7.00487, norm360(252.25084 + 4.09233445 * d), earthX, earthY);
-        double venus = geocentric(0.72333199, 0.00677323, 76.68069, 131.53298, 3.39471, norm360(181.97973 + 1.60213034 * d), earthX, earthY);
-        double mars = geocentric(1.52366231, 0.09341233, 49.57854, 336.04084, 1.85061, norm360(355.45332 + 0.52403295 * d), earthX, earthY);
-        double jupiter = geocentric(5.20336301, 0.04839266, 100.55615, 14.75385, 1.30530, norm360(34.40438 + 0.08309121 * d), earthX, earthY);
-        double saturn = geocentric(9.53707032, 0.05415060, 113.71504, 92.43194, 2.48446, norm360(49.94432 + 0.03345965 * d), earthX, earthY);
+        double sun = norm360(Astronomy.sunPosition(astroTime).getElon());
+        double moon = norm360(Astronomy.eclipticGeoMoon(astroTime).getLon());
+        double mars = geoEclipticLon(Body.Mars, astroTime);
+        double mercury = geoEclipticLon(Body.Mercury, astroTime);
+        double jupiter = geoEclipticLon(Body.Jupiter, astroTime);
+        double venus = geoEclipticLon(Body.Venus, astroTime);
+        double saturn = geoEclipticLon(Body.Saturn, astroTime);
 
         double rahu = norm360(125.04452 - 1934.136261 * t);
         double ketu = norm360(rahu + 180.0);
@@ -323,31 +321,15 @@ public class AstronomicalEphemerisService {
         return map;
     }
 
-    private static double[] helioPos(double unused, double a, double e, double omegaBar, double nodeDeg, double iDeg, double mDeg) {
-        double m = Math.toRadians(mDeg);
-        double eAnom = m + e * Math.sin(m) * (1.0 + e * Math.cos(m));
-        double xv = a * (Math.cos(eAnom) - e);
-        double yv = a * Math.sqrt(1.0 - e * e) * Math.sin(eAnom);
-        double v = Math.atan2(yv, xv);
-        double r = Math.hypot(xv, yv);
-        double argPeri = Math.toRadians(omegaBar - nodeDeg);
-        double node = Math.toRadians(nodeDeg);
-        double inc = Math.toRadians(iDeg);
-        double x = r * (Math.cos(node) * Math.cos(v + argPeri) - Math.sin(node) * Math.sin(v + argPeri) * Math.cos(inc));
-        double y = r * (Math.sin(node) * Math.cos(v + argPeri) + Math.cos(node) * Math.sin(v + argPeri) * Math.cos(inc));
-        return new double[]{x, y};
-    }
-
-    private static double geocentric(double a, double e, double nodeDeg, double periLon, double iDeg, double meanLon, double earthX, double earthY) {
-        double mDeg = norm360(meanLon - periLon);
-        double[] pos = helioPos(0, a, e, periLon, nodeDeg, iDeg, mDeg);
-        return norm360(Math.toDegrees(Math.atan2(pos[1] - earthY, pos[0] - earthX)));
+    private static double geoEclipticLon(Body body, Time astroTime) {
+        return norm360(Astronomy.equatorialToEcliptic(
+                Astronomy.geoVector(body, astroTime, Aberration.Corrected)).getElon());
     }
 
     private static double computeSiderealAscendant(double jd, double latDeg, double lonDeg, double ayanamsa) {
-        double d = jd - 2451545.0;
-        double gmst = norm360(280.46061837 + 360.98564736629 * d);
-        double lst = Math.toRadians(norm360(gmst + lonDeg));
+        Time astroTime = new Time(jd - 2451545.0);
+        double gastDeg = Astronomy.siderealTime(astroTime) * 15.0;
+        double lst = Math.toRadians(norm360(gastDeg + lonDeg));
         double eps = Math.toRadians(23.439291);
         double lat = Math.toRadians(latDeg);
         double y = -Math.cos(lst);
