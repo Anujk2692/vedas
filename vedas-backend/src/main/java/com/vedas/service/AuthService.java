@@ -39,7 +39,7 @@ public class AuthService {
             String authProvider,
             String avatarUrl,
             String phone) {}
-    public record AuthConfigResult(String googleClientId) {}
+    public record AuthConfigResult(String googleClientId, String adsenseClientId) {}
     public record GoogleUserInfo(String sub, String email, String name, String picture, String aud) {}
 
     @FunctionalInterface
@@ -54,6 +54,7 @@ public class AuthService {
     private final UserAccountRepository repo;
     private final boolean devTestingEnabled;
     private final String googleClientId;
+    private final String adsenseClientId;
     private final ObjectMapper objectMapper;
     private final GoogleTokenVerifier googleTokenVerifier;
 
@@ -62,8 +63,9 @@ public class AuthService {
             UserAccountRepository repo,
             @Value("${vedas.subscription.dev-testing-enabled:true}") boolean devTestingEnabled,
             @Value("${vedas.auth.google-client-id:}") String googleClientId,
+            @Value("${vedas.adsense.client-id:}") String adsenseClientId,
             ObjectMapper objectMapper) {
-        this(repo, devTestingEnabled, googleClientId, objectMapper, null);
+        this(repo, devTestingEnabled, googleClientId, adsenseClientId, objectMapper, null);
     }
 
     public AuthService(
@@ -72,15 +74,26 @@ public class AuthService {
             String googleClientId,
             ObjectMapper objectMapper,
             GoogleTokenVerifier customGoogleVerifier) {
+        this(repo, devTestingEnabled, googleClientId, "", objectMapper, customGoogleVerifier);
+    }
+
+    public AuthService(
+            UserAccountRepository repo,
+            boolean devTestingEnabled,
+            String googleClientId,
+            String adsenseClientId,
+            ObjectMapper objectMapper,
+            GoogleTokenVerifier customGoogleVerifier) {
         this.repo = repo;
         this.devTestingEnabled = devTestingEnabled;
         this.googleClientId = googleClientId != null ? googleClientId.trim() : "";
+        this.adsenseClientId = adsenseClientId != null ? adsenseClientId.trim() : "";
         this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
         this.googleTokenVerifier = customGoogleVerifier != null ? customGoogleVerifier : this::verifyGoogleTokenHttp;
     }
 
     public AuthConfigResult getConfig() {
-        return new AuthConfigResult(googleClientId);
+        return new AuthConfigResult(googleClientId, adsenseClientId);
     }
 
     public AuthSessionResult signup(String rawKey, String displayName, String password, String phone) {

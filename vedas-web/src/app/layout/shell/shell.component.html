@@ -52,6 +52,15 @@
 <footer class="site-footer">
   <div class="container">
     <p>{{ langService.ui().footer.tagline }}</p>
+    <p class="footer-links">
+      <a routerLink="/about">{{ langService.lang() === 'hi' ? 'हमारे बारे में' : 'About Us' }}</a>
+      <span>·</span>
+      <a routerLink="/privacy-policy">{{ langService.lang() === 'hi' ? 'गोपनीयता नीति' : 'Privacy Policy' }}</a>
+      <span>·</span>
+      <a routerLink="/terms">{{ langService.lang() === 'hi' ? 'नियम एवं शर्तें' : 'Terms' }}</a>
+      <span>·</span>
+      <a routerLink="/contact">{{ langService.lang() === 'hi' ? 'संपर्क करें' : 'Contact Us' }}</a>
+    </p>
     <p class="muted">
       {{ langService.ui().footer.sub }} · {{ langService.ui().footer.contactLabel }}
       <a href="mailto:{{ langService.ui().footer.contactEmail }}">{{ langService.ui().footer.contactEmail }}</a>

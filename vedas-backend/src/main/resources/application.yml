@@ -43,6 +43,8 @@ vedas:
     model: ${VEDAS_AI_MODEL:gpt-4o-mini}
   auth:
     google-client-id: ${VEDAS_GOOGLE_CLIENT_ID:}
+  adsense:
+    client-id: ${VEDAS_ADSENSE_CLIENT_ID:}
   subscription:
     payments-enabled: ${VEDAS_PAYMENTS_ENABLED:false}
     dev-testing-enabled: ${VEDAS_SUBSCRIPTION_DEV_TESTING_ENABLED:true}
