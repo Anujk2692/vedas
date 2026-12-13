@@ -3,11 +3,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { LanguageService } from '../../core/services/language.service';
 import { Chapter, Veda } from '../../core/models';
+import { AdSlotComponent } from '../../shared/ad-slot/ad-slot.component';
 
 @Component({
   selector: 'app-veda-detail',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AdSlotComponent],
   template: `
     <div class="container">
       @if (veda) {
@@ -40,6 +41,8 @@ import { Chapter, Veda } from '../../core/models';
         @if (veda.learningGuide) {
           <article class="card"><h3>Learning Guide</h3><p>{{ veda.learningGuide }}</p></article>
         }
+
+        <app-ad-slot slotId="veda-detail" format="auto" />
 
         <h2>Chapters</h2>
         <div class="list">

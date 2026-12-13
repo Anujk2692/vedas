@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { LanguageService } from '../../core/services/language.service';
 import { DailyShlok, Panchang, StudyPath, Veda } from '../../core/models';
+import { AdSlotComponent } from '../../shared/ad-slot/ad-slot.component';
 
 interface RecentItem {
   kind: 'scripture' | 'topic';
@@ -17,7 +18,7 @@ const RECENT_KEY = 'sanatan_recent_v1';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AdSlotComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })

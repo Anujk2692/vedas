@@ -3,11 +3,12 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { LanguageService } from '../../core/services/language.service';
 import { SanatanHub } from '../../core/models';
+import { AdSlotComponent } from '../../shared/ad-slot/ad-slot.component';
 
 @Component({
   selector: 'app-gyan',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AdSlotComponent],
   template: `
     <div class="container">
       <h1>सनातन ज्ञान · Gyan Hub</h1>
@@ -25,6 +26,7 @@ import { SanatanHub } from '../../core/models';
             }
           </div>
         </section>
+        <app-ad-slot slotId="gyan-mid" format="auto" />
         <section>
           <h2>Topics</h2>
           <div class="grid topics">
