@@ -44,7 +44,7 @@ vedas:
   auth:
     google-client-id: ${VEDAS_GOOGLE_CLIENT_ID:}
   adsense:
-    client-id: ${VEDAS_ADSENSE_CLIENT_ID:}
+    client-id: ${VEDAS_ADSENSE_CLIENT_ID:ca-pub-7903619538638233}
   subscription:
     payments-enabled: ${VEDAS_PAYMENTS_ENABLED:false}
     dev-testing-enabled: ${VEDAS_SUBSCRIPTION_DEV_TESTING_ENABLED:true}

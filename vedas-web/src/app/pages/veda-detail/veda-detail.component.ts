@@ -42,7 +42,7 @@ import { AdSlotComponent } from '../../shared/ad-slot/ad-slot.component';
           <article class="card"><h3>Learning Guide</h3><p>{{ veda.learningGuide }}</p></article>
         }
 
-        <app-ad-slot slotId="veda-detail" format="auto" />
+        <app-ad-slot slotId="2140766840" format="auto" />
 
         <h2>Chapters</h2>
         <div class="list">
