@@ -1,13 +1,36 @@
 <header class="site-header">
   <div class="container header-inner">
-    <a routerLink="/" class="brand">
-      <img src="/logo.png" alt="Sanatan Gyan" class="brand-logo" width="64" height="64" />
-      <div>
-        <span class="brand-title">सनातन ज्ञान</span>
-        <span class="brand-sub">Sanatan Gyan</span>
+    <div class="header-top">
+      <a routerLink="/" class="brand" (click)="menuOpen = false">
+        <img src="/logo.png" alt="Sanatan Gyan" class="brand-logo" width="64" height="64" />
+        <div class="brand-text">
+          <span class="brand-title">सनातन ज्ञान</span>
+          <span class="brand-sub">Sanatan Gyan</span>
+        </div>
+      </a>
+
+      <div class="header-controls">
+        <div class="lang-switch notranslate" translate="no">
+          <button type="button" [class.on]="themeService.mode() === 'light'" (click)="themeService.setMode('light')" title="Light theme">☀️</button>
+          <button type="button" [class.on]="themeService.mode() === 'sepia'" (click)="themeService.setMode('sepia')" title="Sepia reading theme">📜</button>
+          <button type="button" [class.on]="themeService.mode() === 'dark'" (click)="themeService.setMode('dark')" title="Dark night theme">🌙</button>
+        </div>
+        <div class="lang-switch notranslate" translate="no">
+          <button type="button" [class.on]="langService.lang() === 'hi'" (click)="setLang('hi')">हिन्दी</button>
+          <button type="button" [class.on]="langService.lang() === 'en'" (click)="setLang('en')">EN</button>
+        </div>
+        <button
+          type="button"
+          class="menu-toggle"
+          (click)="menuOpen = !menuOpen"
+          [attr.aria-expanded]="menuOpen"
+          aria-label="Toggle navigation">
+          {{ menuOpen ? '✕' : '☰' }}
+        </button>
       </div>
-    </a>
-    <nav class="nav">
+    </div>
+
+    <nav class="nav" [class.open]="menuOpen" (click)="menuOpen = false">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ langService.ui().nav.home }}</a>
       <a routerLink="/scriptures" routerLinkActive="active">{{ langService.ui().nav.scriptures }}</a>
       <a routerLink="/gyan" routerLinkActive="active">{{ langService.ui().nav.gyan }}</a>
@@ -33,15 +56,6 @@
         <a routerLink="/login" routerLinkActive="active">🔐 {{ langService.lang() === 'hi' ? 'लॉगिन' : 'Login' }}</a>
       }
     </nav>
-    <div class="lang-switch notranslate" translate="no">
-      <button type="button" [class.on]="themeService.mode() === 'light'" (click)="themeService.setMode('light')" title="Light theme">☀️</button>
-      <button type="button" [class.on]="themeService.mode() === 'sepia'" (click)="themeService.setMode('sepia')" title="Sepia reading theme">📜</button>
-      <button type="button" [class.on]="themeService.mode() === 'dark'" (click)="themeService.setMode('dark')" title="Dark night theme">🌙</button>
-    </div>
-    <div class="lang-switch notranslate" translate="no">
-      <button type="button" [class.on]="langService.lang() === 'hi'" (click)="setLang('hi')">हिन्दी</button>
-      <button type="button" [class.on]="langService.lang() === 'en'" (click)="setLang('en')">EN</button>
-    </div>
   </div>
 </header>
 

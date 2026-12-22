@@ -13,6 +13,7 @@ import { ThemeService } from '../../core/services/theme.service';
 })
 export class ShellComponent {
   readonly year = new Date().getFullYear();
+  menuOpen = false;
 
   constructor(
     readonly langService: LanguageService,
