@@ -69,8 +69,8 @@ export class AuthService {
     return this.api.updateProfile(token, payload).pipe(tap(res => this.saveUser(res)));
   }
 
-  requestOtp(accountKey: string, displayName?: string) {
-    return this.api.requestOtp(accountKey, displayName);
+  requestOtp(accountKey: string, displayName?: string, channel: 'auto' | 'email' | 'whatsapp' = 'auto') {
+    return this.api.requestOtp(accountKey, displayName, channel);
   }
 
   verifyOtp(accountKey: string, otp: string): Observable<AuthUser> {

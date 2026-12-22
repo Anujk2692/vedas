@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    public record OtpReq(@NotBlank String accountKey, String displayName) {}
+    public record OtpReq(@NotBlank String accountKey, String displayName, String channel) {}
     public record VerifyOtpReq(@NotBlank String accountKey, @NotBlank String otp) {}
     public record SignupReq(@NotBlank String accountKey, String displayName, @NotBlank String password, String phone) {}
     public record LoginReq(@NotBlank String accountKey, @NotBlank String password) {}
@@ -56,7 +56,7 @@ public class AuthController {
 
     @PostMapping("/request-otp")
     public OtpRequestResult requestOtp(@RequestBody OtpReq req) {
-        return authService.requestOtp(req.accountKey(), req.displayName());
+        return authService.requestOtp(req.accountKey(), req.displayName(), req.channel());
     }
 
     @PostMapping("/verify-otp")

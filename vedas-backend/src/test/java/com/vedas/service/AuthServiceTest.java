@@ -86,4 +86,41 @@ class AuthServiceTest {
         assertTrue(res.verified());
         assertNotNull(res.sessionToken());
     }
+
+    @Test
+    void otpFlowRoutesEmailAndWhatsAppAndVerifies() {
+        OtpDeliveryService stubDelivery = new OtpDeliveryService(
+                new org.springframework.beans.factory.ObjectProvider<>() {
+                    @Override public org.springframework.mail.javamail.JavaMailSender getObject() { return null; }
+                    @Override public org.springframework.mail.javamail.JavaMailSender getObject(Object... args) { return null; }
+                    @Override public org.springframework.mail.javamail.JavaMailSender getIfAvailable() { return null; }
+                    @Override public org.springframework.mail.javamail.JavaMailSender getIfUnique() { return null; }
+                },
+                "", "", "", "", "", "", "", "", new ObjectMapper()) {
+            @Override
+            public DeliveryOutcome sendOtp(String recipient, String otp, String displayName, String preferredChannel) {
+                String ch = recipient.contains("@") ? "EMAIL" : "WHATSAPP";
+                return new DeliveryOutcome(true, ch, "Sent via " + ch);
+            }
+        };
+
+        AuthService service = new AuthService(inMemoryRepo(), true, "", "", new ObjectMapper(), null, stubDelivery);
+
+        OtpRequestResult emailOtp = service.requestOtp("user@example.com", "User", "auto");
+        assertTrue(emailOtp.delivered());
+        assertEquals("EMAIL", emailOtp.channel());
+        assertNotNull(emailOtp.devOtpPreview());
+
+        AuthSessionResult verifiedEmail = service.verifyOtp("user@example.com", emailOtp.devOtpPreview());
+        assertTrue(verifiedEmail.verified());
+        assertNotNull(verifiedEmail.sessionToken());
+
+        OtpRequestResult waOtp = service.requestOtp("+919876543210", "User", "whatsapp");
+        assertTrue(waOtp.delivered());
+        assertEquals("WHATSAPP", waOtp.channel());
+        assertNotNull(waOtp.devOtpPreview());
+
+        AuthSessionResult verifiedWa = service.verifyOtp("+919876543210", waOtp.devOtpPreview());
+        assertTrue(verifiedWa.verified());
+    }
 }

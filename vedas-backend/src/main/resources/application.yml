@@ -22,11 +22,30 @@ spring:
     multipart:
       max-file-size: 500MB
       max-request-size: 500MB
+  mail:
+    host: ${SPRING_MAIL_HOST:}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SPRING_MAIL_AUTH:true}
+          starttls:
+            enable: ${SPRING_MAIL_STARTTLS:true}
 
 vedas:
   domain: ${VEDAS_DOMAIN:sanatan.cosmoshub.in}
   mail:
     from: ${VEDAS_MAIL_FROM:allservice@cosmoshub.in}
+  whatsapp:
+    token: ${VEDAS_WHATSAPP_TOKEN:}
+    phone-number-id: ${VEDAS_WHATSAPP_PHONE_NUMBER_ID:}
+    template: ${VEDAS_WHATSAPP_TEMPLATE:}
+  twilio:
+    account-sid: ${VEDAS_TWILIO_ACCOUNT_SID:}
+    auth-token: ${VEDAS_TWILIO_AUTH_TOKEN:}
+    whatsapp-from: ${VEDAS_TWILIO_WHATSAPP_FROM:}
   cors:
     allowed-origins: ${VEDAS_CORS_ALLOWED_ORIGINS:*}
   media:

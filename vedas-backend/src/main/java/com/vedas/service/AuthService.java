@@ -30,7 +30,7 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
-    public record OtpRequestResult(String accountKey, String message, String devOtpPreview) {}
+    public record OtpRequestResult(String accountKey, String message, String devOtpPreview, boolean delivered, String channel) {}
     public record AuthSessionResult(
             String accountKey,
             String displayName,
@@ -57,6 +57,7 @@ public class AuthService {
     private final String adsenseClientId;
     private final ObjectMapper objectMapper;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private final OtpDeliveryService otpDeliveryService;
 
     @Autowired
     public AuthService(
@@ -64,8 +65,9 @@ public class AuthService {
             @Value("${vedas.subscription.dev-testing-enabled:true}") boolean devTestingEnabled,
             @Value("${vedas.auth.google-client-id:}") String googleClientId,
             @Value("${vedas.adsense.client-id:}") String adsenseClientId,
-            ObjectMapper objectMapper) {
-        this(repo, devTestingEnabled, googleClientId, adsenseClientId, objectMapper, null);
+            ObjectMapper objectMapper,
+            OtpDeliveryService otpDeliveryService) {
+        this(repo, devTestingEnabled, googleClientId, adsenseClientId, objectMapper, null, otpDeliveryService);
     }
 
     public AuthService(
@@ -74,7 +76,7 @@ public class AuthService {
             String googleClientId,
             ObjectMapper objectMapper,
             GoogleTokenVerifier customGoogleVerifier) {
-        this(repo, devTestingEnabled, googleClientId, "", objectMapper, customGoogleVerifier);
+        this(repo, devTestingEnabled, googleClientId, "", objectMapper, customGoogleVerifier, null);
     }
 
     public AuthService(
@@ -83,13 +85,15 @@ public class AuthService {
             String googleClientId,
             String adsenseClientId,
             ObjectMapper objectMapper,
-            GoogleTokenVerifier customGoogleVerifier) {
+            GoogleTokenVerifier customGoogleVerifier,
+            OtpDeliveryService otpDeliveryService) {
         this.repo = repo;
         this.devTestingEnabled = devTestingEnabled;
         this.googleClientId = googleClientId != null ? googleClientId.trim() : "";
         this.adsenseClientId = adsenseClientId != null ? adsenseClientId.trim() : "";
         this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
         this.googleTokenVerifier = customGoogleVerifier != null ? customGoogleVerifier : this::verifyGoogleTokenHttp;
+        this.otpDeliveryService = otpDeliveryService;
     }
 
     public AuthConfigResult getConfig() {
@@ -220,6 +224,10 @@ public class AuthService {
     }
 
     public OtpRequestResult requestOtp(String rawKey, String displayName) {
+        return requestOtp(rawKey, displayName, "auto");
+    }
+
+    public OtpRequestResult requestOtp(String rawKey, String displayName, String channel) {
         String key = normalizeKey(rawKey);
         String otp = String.format("%06d", RANDOM.nextInt(1_000_000));
 
@@ -236,11 +244,20 @@ public class AuthService {
         user.setUpdatedAt(Instant.now());
         repo.save(user);
 
+        OtpDeliveryService.DeliveryOutcome outcome = otpDeliveryService != null
+                ? otpDeliveryService.sendOtp(key, otp, user.getDisplayName(), channel)
+                : new OtpDeliveryService.DeliveryOutcome(false, key.contains("@") ? "EMAIL" : "WHATSAPP", "Delivery service unavailable");
+
         String preview = devTestingEnabled ? otp : null;
-        String msg = devTestingEnabled
-                ? "OTP generated (Dev Testing preview included)."
-                : "OTP sent to " + key;
-        return new OtpRequestResult(key, msg, preview);
+        String msg;
+        if (outcome.delivered()) {
+            msg = outcome.detail();
+        } else if (devTestingEnabled) {
+            msg = "OTP generated (Dev Testing preview included). " + outcome.detail();
+        } else {
+            msg = "OTP generated, but external delivery is not configured yet: " + outcome.detail();
+        }
+        return new OtpRequestResult(key, msg, preview, outcome.delivered(), outcome.channel());
     }
 
     public AuthSessionResult verifyOtp(String rawKey, String otp) {

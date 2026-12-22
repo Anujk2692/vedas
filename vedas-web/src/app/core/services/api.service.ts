@@ -357,11 +357,15 @@ export class ApiService {
     return this.http.post<void>(`${this.base}/auth/logout`, {}, { headers: { 'X-Session-Token': token } });
   }
 
-  requestOtp(accountKey: string, displayName?: string): Observable<{ accountKey: string; message: string; devOtpPreview?: string }> {
-    return this.http.post<{ accountKey: string; message: string; devOtpPreview?: string }>(`${this.base}/auth/request-otp`, {
-      accountKey,
-      displayName,
-    });
+  requestOtp(
+    accountKey: string,
+    displayName?: string,
+    channel: 'auto' | 'email' | 'whatsapp' = 'auto',
+  ): Observable<{ accountKey: string; message: string; devOtpPreview?: string; delivered?: boolean; channel?: string }> {
+    return this.http.post<{ accountKey: string; message: string; devOtpPreview?: string; delivered?: boolean; channel?: string }>(
+      `${this.base}/auth/request-otp`,
+      { accountKey, displayName, channel },
+    );
   }
 
   verifyOtp(accountKey: string, otp: string): Observable<{ accountKey: string; displayName: string; sessionToken: string; verified: boolean }> {

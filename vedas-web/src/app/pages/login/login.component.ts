@@ -43,6 +43,9 @@ declare global {
           <button type="button" [class.active]="mode() === 'signup'" (click)="setMode('signup')">
             {{ isHi ? 'नया खाता (Sign Up)' : 'Sign Up' }}
           </button>
+          <button type="button" [class.active]="mode() === 'otp'" (click)="setMode('otp')">
+            {{ isHi ? 'OTP (WhatsApp / Email)' : 'OTP Login' }}
+          </button>
         </div>
 
         @if (error()) {
@@ -70,6 +73,38 @@ declare global {
               {{ isHi ? 'अभी छोड़ें' : 'Skip for now' }}
             </button>
           </form>
+        } @else if (mode() === 'otp') {
+        <form (ngSubmit)="otpSent() ? verifyOtpLogin() : sendOtpLogin()" class="auth-form">
+          <label>
+            <span>{{ isHi ? 'OTP भेजने का माध्यम' : 'Send OTP Via' }}</span>
+            <select [(ngModel)]="otpChannel" name="otpChannel" [disabled]="otpSent()">
+              <option value="auto">{{ isHi ? 'ऑटो (Email या WhatsApp)' : 'Auto (Email or WhatsApp)' }}</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="email">Email</option>
+            </select>
+          </label>
+          <label>
+            <span>{{ isHi ? 'ईमेल या WhatsApp नंबर' : 'Email or WhatsApp Number' }}</span>
+            <input type="text" [(ngModel)]="accountKey" name="otpAccountKey" required [disabled]="otpSent()"
+              placeholder="name@example.com or +9198XXXXXXXX" />
+          </label>
+          @if (otpSent()) {
+            <label>
+              <span>{{ isHi ? '6-अंकीय OTP दर्ज करें' : 'Enter 6-digit OTP' }}</span>
+              <input type="text" [(ngModel)]="otpCode" name="otpCode" required maxlength="6" placeholder="123456" />
+            </label>
+            <button type="submit" class="btn-primary" [disabled]="busy()">
+              {{ busy() ? (isHi ? 'सत्यापित हो रहा है…' : 'Verifying…') : (isHi ? 'OTP सत्यापित करें' : 'Verify & Sign In') }}
+            </button>
+            <button type="button" class="btn-secondary" (click)="otpSent.set(false); otpCode = ''" [disabled]="busy()">
+              {{ isHi ? 'नंबर/ईमेल बदलें' : 'Change Email / Phone' }}
+            </button>
+          } @else {
+            <button type="submit" class="btn-primary" [disabled]="busy()">
+              {{ busy() ? (isHi ? 'भेजा जा रहा है…' : 'Sending…') : (isHi ? 'OTP भेजें' : 'Send OTP') }}
+            </button>
+          }
+        </form>
         } @else {
         <form (ngSubmit)="submit()" class="auth-form">
           @if (mode() === 'signup') {
@@ -254,17 +289,20 @@ export class LoginComponent implements OnInit, AfterViewInit {
 
   @ViewChild('googleBtn') googleBtn?: ElementRef<HTMLDivElement>;
 
-  readonly mode = signal<'login' | 'signup'>('login');
+  readonly mode = signal<'login' | 'signup' | 'otp'>('login');
   readonly busy = signal(false);
   readonly error = signal('');
   readonly info = signal('');
   readonly googleClientId = signal('');
   readonly needsPhone = signal(false);
+  readonly otpSent = signal(false);
 
   displayName = '';
   accountKey = '';
   phone = '';
   password = '';
+  otpCode = '';
+  otpChannel: 'auto' | 'email' | 'whatsapp' = 'auto';
   private redirectUrl = '/';
   private appRedirect = '';
 
@@ -309,10 +347,58 @@ export class LoginComponent implements OnInit, AfterViewInit {
     }
   }
 
-  setMode(next: 'login' | 'signup'): void {
+  setMode(next: 'login' | 'signup' | 'otp'): void {
     this.mode.set(next);
+    this.otpSent.set(false);
+    this.otpCode = '';
     this.error.set('');
     this.info.set('');
+  }
+
+  sendOtpLogin(): void {
+    this.error.set('');
+    this.info.set('');
+    const key = this.accountKey.trim();
+    if (!key) {
+      this.error.set(this.isHi ? 'कृपया ईमेल या WhatsApp नंबर दर्ज करें।' : 'Please enter your email or WhatsApp number.');
+      return;
+    }
+    this.busy.set(true);
+    this.auth.requestOtp(key, undefined, this.otpChannel).subscribe({
+      next: res => {
+        this.busy.set(false);
+        this.otpSent.set(true);
+        const preview = res.devOtpPreview ? ` (OTP: ${res.devOtpPreview})` : '';
+        this.info.set(res.message + preview);
+      },
+      error: err => {
+        this.busy.set(false);
+        this.error.set(err?.error?.message || (this.isHi ? 'OTP भेजने में त्रुटि।' : 'Failed to send OTP.'));
+      },
+    });
+  }
+
+  verifyOtpLogin(): void {
+    this.error.set('');
+    this.info.set('');
+    const key = this.accountKey.trim();
+    const code = this.otpCode.trim();
+    if (!key || !code) {
+      this.error.set(this.isHi ? 'कृपया OTP दर्ज करें।' : 'Please enter the OTP.');
+      return;
+    }
+    this.busy.set(true);
+    this.auth.verifyOtp(key, code).subscribe({
+      next: user => {
+        this.busy.set(false);
+        this.sub.refreshStatus(user.accountKey).subscribe({ error: () => {} });
+        this.finishLogin(user);
+      },
+      error: err => {
+        this.busy.set(false);
+        this.error.set(err?.error?.message || (this.isHi ? 'अमान्य या समाप्त OTP।' : 'Invalid or expired OTP.'));
+      },
+    });
   }
 
   submit(): void {
