@@ -35,6 +35,8 @@ public class OtpDeliveryService {
     private final JavaMailSender mailSender;
     private final String mailHost;
     private final String mailFrom;
+    private final String resendApiKey;
+    private final String brevoApiKey;
     private final String whatsappToken;
     private final String whatsappPhoneNumberId;
     private final String whatsappTemplate;
@@ -51,6 +53,8 @@ public class OtpDeliveryService {
             ObjectProvider<JavaMailSender> mailSenderProvider,
             @Value("${spring.mail.host:}") String mailHost,
             @Value("${vedas.mail.from:allservice@cosmoshub.in}") String mailFrom,
+            @Value("${vedas.mail.resend-api-key:}") String resendApiKey,
+            @Value("${vedas.mail.brevo-api-key:}") String brevoApiKey,
             @Value("${vedas.whatsapp.token:}") String whatsappToken,
             @Value("${vedas.whatsapp.phone-number-id:}") String whatsappPhoneNumberId,
             @Value("${vedas.whatsapp.template:}") String whatsappTemplate,
@@ -61,6 +65,8 @@ public class OtpDeliveryService {
         this.mailSender = mailSenderProvider.getIfAvailable();
         this.mailHost = trim(mailHost);
         this.mailFrom = trim(mailFrom);
+        this.resendApiKey = trim(resendApiKey);
+        this.brevoApiKey = trim(brevoApiKey);
         this.whatsappToken = trim(whatsappToken);
         this.whatsappPhoneNumberId = trim(whatsappPhoneNumberId);
         this.whatsappTemplate = trim(whatsappTemplate);
@@ -68,6 +74,21 @@ public class OtpDeliveryService {
         this.twilioToken = trim(twilioToken);
         this.twilioWhatsappFrom = trim(twilioWhatsappFrom);
         this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
+    }
+
+    public OtpDeliveryService(
+            ObjectProvider<JavaMailSender> mailSenderProvider,
+            String mailHost,
+            String mailFrom,
+            String whatsappToken,
+            String whatsappPhoneNumberId,
+            String whatsappTemplate,
+            String twilioSid,
+            String twilioToken,
+            String twilioWhatsappFrom,
+            ObjectMapper objectMapper) {
+        this(mailSenderProvider, mailHost, mailFrom, "", "", whatsappToken, whatsappPhoneNumberId,
+                whatsappTemplate, twilioSid, twilioToken, twilioWhatsappFrom, objectMapper);
     }
 
     public DeliveryOutcome sendOtp(String recipient, String otp, String displayName, String preferredChannel) {
@@ -86,25 +107,90 @@ public class OtpDeliveryService {
     }
 
     public DeliveryOutcome sendEmailOtp(String toEmail, String otp, String displayName) {
+        String subject = "Sanatan Gyan — Your Login OTP: " + otp;
+        String greeting = (displayName != null && !displayName.isBlank()) ? "Namaste " + displayName.trim() + "," : "Namaste,";
+        String bodyText = greeting + "\n\nYour Sanatan Gyan verification code is: " + otp
+                + "\nThis OTP is valid for 10 minutes.\n\nIf you did not request this, please ignore this email.\n— Sanatan Gyan";
+        String senderEmail = !mailFrom.isEmpty() ? mailFrom : "allservice@cosmoshub.in";
+
+        if (!brevoApiKey.isEmpty()) {
+            DeliveryOutcome brevoRes = sendViaBrevo(toEmail, senderEmail, subject, bodyText);
+            if (brevoRes.delivered()) return brevoRes;
+            if (resendApiKey.isEmpty() && (mailSender == null || mailHost.isEmpty())) return brevoRes;
+        }
+        if (!resendApiKey.isEmpty()) {
+            DeliveryOutcome resendRes = sendViaResend(toEmail, senderEmail, subject, bodyText);
+            if (resendRes.delivered() || mailSender == null || mailHost.isEmpty()) return resendRes;
+        }
+
         if (mailSender == null || mailHost.isEmpty()) {
-            log.warn("Email OTP not sent to {} — SMTP (SPRING_MAIL_HOST / SPRING_MAIL_USERNAME / SPRING_MAIL_PASSWORD) not configured.", toEmail);
-            return new DeliveryOutcome(false, "EMAIL", "SMTP not configured (set SPRING_MAIL_HOST, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD)");
+            log.warn("Email OTP not sent to {} — set BREVO_API_KEY, RESEND_API_KEY, or SMTP credentials.", toEmail);
+            return new DeliveryOutcome(false, "EMAIL", "Email not configured (set BREVO_API_KEY, RESEND_API_KEY, or SPRING_MAIL_HOST)");
         }
         try {
             SimpleMailMessage msg = new SimpleMailMessage();
-            if (!mailFrom.isEmpty()) {
-                msg.setFrom(mailFrom);
-            }
+            msg.setFrom(senderEmail);
             msg.setTo(toEmail);
-            msg.setSubject("Sanatan Gyan — Your Login OTP: " + otp);
-            String greeting = (displayName != null && !displayName.isBlank()) ? "Namaste " + displayName.trim() + "," : "Namaste,";
-            msg.setText(greeting + "\n\nYour Sanatan Gyan verification code is: " + otp
-                    + "\nThis OTP is valid for 10 minutes.\n\nIf you did not request this, please ignore this email.\n— Sanatan Gyan");
+            msg.setSubject(subject);
+            msg.setText(bodyText);
             mailSender.send(msg);
             return new DeliveryOutcome(true, "EMAIL", "OTP sent via Email to " + toEmail);
         } catch (Exception ex) {
             log.error("Failed to send Email OTP to {}: {}", toEmail, ex.getMessage());
             return new DeliveryOutcome(false, "EMAIL", "Email delivery failed: " + ex.getMessage());
+        }
+    }
+
+    private DeliveryOutcome sendViaBrevo(String toEmail, String senderEmail, String subject, String bodyText) {
+        try {
+            Map<String, Object> payload = Map.of(
+                    "sender", Map.of("name", "Sanatan Gyan", "email", senderEmail),
+                    "to", List.of(Map.of("email", toEmail)),
+                    "subject", subject,
+                    "textContent", bodyText
+            );
+            HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("api-key", brevoApiKey)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                return new DeliveryOutcome(true, "EMAIL", "OTP sent via Brevo Email to " + toEmail);
+            }
+            log.error("Brevo API error ({}): {}", resp.statusCode(), resp.body());
+            return new DeliveryOutcome(false, "EMAIL", "Brevo API error (status " + resp.statusCode() + ")");
+        } catch (Exception ex) {
+            log.error("Brevo Email OTP error: {}", ex.getMessage());
+            return new DeliveryOutcome(false, "EMAIL", "Brevo delivery failed: " + ex.getMessage());
+        }
+    }
+
+    private DeliveryOutcome sendViaResend(String toEmail, String senderEmail, String subject, String bodyText) {
+        try {
+            Map<String, Object> payload = Map.of(
+                    "from", "Sanatan Gyan <" + senderEmail + ">",
+                    "to", List.of(toEmail),
+                    "subject", subject,
+                    "text", bodyText
+            );
+            HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.resend.com/emails"))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("Authorization", "Bearer " + resendApiKey)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                return new DeliveryOutcome(true, "EMAIL", "OTP sent via Resend Email to " + toEmail);
+            }
+            log.error("Resend API error ({}): {}", resp.statusCode(), resp.body());
+            return new DeliveryOutcome(false, "EMAIL", "Resend API error (status " + resp.statusCode() + ")");
+        } catch (Exception ex) {
+            log.error("Resend Email OTP error: {}", ex.getMessage());
+            return new DeliveryOutcome(false, "EMAIL", "Resend delivery failed: " + ex.getMessage());
         }
     }
 

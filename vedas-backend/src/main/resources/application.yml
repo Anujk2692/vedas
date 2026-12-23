@@ -38,6 +38,8 @@ vedas:
   domain: ${VEDAS_DOMAIN:sanatan.cosmoshub.in}
   mail:
     from: ${VEDAS_MAIL_FROM:allservice@cosmoshub.in}
+    resend-api-key: ${RESEND_API_KEY:}
+    brevo-api-key: ${BREVO_API_KEY:}
   whatsapp:
     token: ${VEDAS_WHATSAPP_TOKEN:}
     phone-number-id: ${VEDAS_WHATSAPP_PHONE_NUMBER_ID:}
